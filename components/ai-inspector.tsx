@@ -10,6 +10,7 @@ import { INITIAL_MAZE } from "@/lib/maze"
 import type { PacmanStore } from "@/lib/pacman-store"
 import { selectCurrentLevel, selectGameState } from "@/lib/selectors"
 import type { GameState, GhostMode, LevelNumber, LevelSpec } from "@/lib/types"
+import { CONTROL_BORDER, FOCUS_RING } from "./control-styles"
 import {
   FruitSprite,
   GhostSprite,
@@ -17,22 +18,22 @@ import {
   ResetIcon,
   SoundIcon,
 } from "./sprites"
-/** Keyboard focus indicator; the panel border blue is too dark to double as one. */
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffff00]"
-/** Lighter than the decorative #2121ff so control borders reach 3:1 on black. */
-const CONTROL_BORDER = "border-[#5050ff]"
-const ICON_BUTTON = `w-8 h-8 border-2 flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`
+
+/** 32px with a fine pointer, 44px with a touch pointer. */
+const ICON_BUTTON = `w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 border-2 flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`
+
 const selectIsPaused = (game: GameState) => game.status === "PAUSED"
 const selectIsFrightened = (game: GameState) => game.frightenedTimer > 0
 const selectGlobalMode = (game: GameState) => game.globalMode
 const selectDotsLeft = (game: GameState) => game.dotsLeft
 const selectElroyStage = (game: GameState) =>
   getElroyStage(game.dotsLeft, game.level)
+
 function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
   if (frightened) return "text-[#00ffff]"
   return mode === "CHASE" ? "text-[#ff0000]" : "text-[#ffff00]"
 }
+
 interface CabinetControlsProps {
   readonly store: PacmanStore
   readonly soundEnabled: boolean
@@ -40,6 +41,7 @@ interface CabinetControlsProps {
   readonly onRestart: () => void
   readonly onToggleSound: () => void
 }
+
 function CabinetControls({
   store,
   soundEnabled,
@@ -48,6 +50,7 @@ function CabinetControls({
   onToggleSound,
 }: CabinetControlsProps) {
   const isPaused = useGameSelector(store, selectIsPaused)
+
   return (
     <div className="flex items-center justify-between border-b-2 border-[#2121ff] pb-2.5">
       <div className="flex flex-col gap-1">
@@ -106,6 +109,7 @@ function CabinetControls({
     </div>
   )
 }
+
 function LevelSpecStats({ spec }: { readonly spec: LevelSpec }) {
   return (
     <div className="grid grid-cols-3 gap-1 pt-1 text-[8px] text-zinc-300 border-t border-zinc-900">
@@ -127,13 +131,16 @@ function LevelSpecStats({ spec }: { readonly spec: LevelSpec }) {
     </div>
   )
 }
+
 interface LevelSelectProps {
   readonly store: PacmanStore
   readonly onSelectLevel: (level: LevelNumber) => void
 }
+
 function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
   const level = useGameSelector(store, selectCurrentLevel)
   const spec = LEVEL_SPECS[level]
+
   return (
     <div className="flex flex-col gap-2 border border-[#2121ff]/60 p-2 bg-black">
       <div className="flex items-center justify-between">
@@ -158,7 +165,7 @@ function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
               type="button"
               onClick={() => onSelectLevel(lvl)}
               aria-pressed={active}
-              className={`py-1.5 border text-[9px] transition-colors cursor-pointer ${FOCUS_RING} ${
+              className={`py-1.5 pointer-coarse:min-h-11 border text-[9px] transition-colors cursor-pointer ${FOCUS_RING} ${
                 active
                   ? "border-[#ffff00] bg-[#ffff00] text-black"
                   : `${CONTROL_BORDER} bg-black text-white hover:border-[#00ffff] hover:text-[#00ffff]`
@@ -173,11 +180,13 @@ function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
     </div>
   )
 }
+
 function WaveStatus({ store }: { readonly store: PacmanStore }) {
   const isFrightened = useGameSelector(store, selectIsFrightened)
   const mode = useGameSelector(store, selectGlobalMode)
   const dotsLeft = useGameSelector(store, selectDotsLeft)
   const elroyStage = useGameSelector(store, selectElroyStage)
+
   return (
     <div className="grid grid-cols-2 gap-2">
       <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
@@ -204,10 +213,12 @@ function WaveStatus({ store }: { readonly store: PacmanStore }) {
     </div>
   )
 }
+
 /** Positions and targets change every tick, so this block reads the whole state. */
 function GhostVectors({ store }: { readonly store: PacmanStore }) {
   const game = useGameSelector(store, selectGameState)
   const isFlashing = isFrightFlashing(game.frightenedTimer)
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between text-[8px] text-[#ffb8ae]">
@@ -248,6 +259,7 @@ function GhostVectors({ store }: { readonly store: PacmanStore }) {
     </div>
   )
 }
+
 function ControlsHint() {
   return (
     <div className="flex flex-col gap-1 border-t border-[#2121ff]/60 pt-2 text-[8px] text-zinc-300">
@@ -257,6 +269,7 @@ function ControlsHint() {
     </div>
   )
 }
+
 interface AiInspectorProps {
   readonly store: PacmanStore
   readonly soundEnabled: boolean
@@ -265,6 +278,7 @@ interface AiInspectorProps {
   readonly onRestart: () => void
   readonly onToggleSound: () => void
 }
+
 /** Side panel: cabinet buttons, DIP-style level select and live ghost AI readouts. */
 export function AiInspector({
   store,

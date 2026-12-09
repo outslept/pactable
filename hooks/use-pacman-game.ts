@@ -1,13 +1,11 @@
 "use client"
-
 import * as React from "react"
-
-import { packCellState } from "../lib/cell-packing"
-import { LEVEL_SPECS } from "../lib/constants"
-import { PacmanStore } from "../lib/pacman-store"
-import { selectCurrentLevel } from "../lib/selectors"
-import { arcadeSound } from "../lib/sound"
-import { type Direction, type GameState, type LevelNumber } from "../lib/types"
+import { packCellState } from "@/lib/cell-packing"
+import { LEVEL_SPECS } from "@/lib/constants"
+import { PacmanStore } from "@/lib/pacman-store"
+import { selectCurrentLevel } from "@/lib/selectors"
+import { arcadeSound } from "@/lib/sound"
+import type { Direction, GameState, LevelNumber } from "@/lib/types"
 
 const KEY_TO_DIRECTION: Readonly<Record<string, Direction>> = {
   ArrowUp: "UP",
@@ -63,6 +61,11 @@ export function usePacmanGame() {
   const level = useGameSelector(store, selectCurrentLevel)
 
   const togglePause = React.useCallback(() => store.togglePause(), [store])
+
+  const queueDirection = React.useCallback(
+    (direction: Direction) => store.queueDirection(direction),
+    [store]
+  )
 
   const restartGame = React.useCallback(() => {
     store.restart()
@@ -140,6 +143,7 @@ export function usePacmanGame() {
     soundEnabled,
     toggleSound,
     togglePause,
+    queueDirection,
     restartGame,
     selectLevel,
   }
