@@ -8,20 +8,18 @@ export const GAME_SUMMARY_ID = "game-summary"
 type StatusContext = Pick<GameState, "level" | "score">
 
 /** Spoken once per status change. Empty strings keep the live region quiet during normal play. */
-const STATUS_MESSAGES: Record<GameStatus, (context: StatusContext) => string> =
-  {
-    READY: ({ level }) => `Level ${level}. Ready!`,
-    PLAYING: () => "",
-    GHOST_EATEN: () => "",
-    DYING: () => "Pac-Man was caught.",
-    LEVEL_CLEAR: ({ level }) => `Level ${level} clear.`,
-    WON: ({ score }) => `All ${MAX_LEVEL} levels clear. Final score ${score}.`,
-    GAME_OVER: ({ score }) => `Game over. Final score ${score}.`,
-    PAUSED: () => "Paused.",
-  }
+const STATUS_MESSAGES: Record<GameStatus, (context: StatusContext) => string> = {
+  READY: ({ level }) => `Level ${level}. Ready!`,
+  PLAYING: () => "",
+  GHOST_EATEN: () => "",
+  DYING: () => "Pac-Man was caught.",
+  LEVEL_CLEAR: ({ level }) => `Level ${level} clear.`,
+  WON: ({ score }) => `All ${MAX_LEVEL} levels clear. Final score ${score}.`,
+  GAME_OVER: ({ score }) => `Game over. Final score ${score}.`,
+  PAUSED: () => "Paused.",
+}
 
-const selectAnnouncement = (state: GameState): string =>
-  STATUS_MESSAGES[state.status](state)
+const selectAnnouncement = (state: GameState): string => STATUS_MESSAGES[state.status](state)
 
 const selectSummary = ({ level, score, lives }: GameState): string =>
   `Level ${level}. Score ${score}. Lives ${lives}.`

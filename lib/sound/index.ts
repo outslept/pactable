@@ -1,12 +1,13 @@
 import type { SoundEvent } from "../types"
-import {
-  getScheduledNotes,
-  getSteppedTones,
-  interruptsPlayback,
-  type ScheduledNote,
-  type SteppedTone,
-  type WaveName,
-} from "./events"
+import { getScheduledNotes, getSteppedTones, interruptsPlayback } from "./events"
+import type { ScheduledNote, SteppedTone, WaveName } from "./events"
+
+declare global {
+  interface Window {
+    /** Prefixed constructor that Safari before 14.1 exposes instead of `AudioContext`. */
+    webkitAudioContext?: typeof AudioContext
+  }
+}
 
 /** Sine-term amplitudes per harmonic (slot 0 is DC) that approximate the arcade's wavetable voices. */
 const HOLLOW_HARMONICS = [0, 1.0, 0.0, 0.35, 0.0, 0.12]
@@ -14,6 +15,7 @@ const LEAD_HARMONICS = [0, 1.0, 0.45, 0.33, 0.15, 0.2, 0.08, 0.14]
 
 /** Exponential ramps cannot reach zero, so silence is a very small positive gain. */
 const SILENCE = 0.0001
+
 /** Extra time before the oscillator is stopped, so the release tail is not cut off. */
 const STOP_PADDING_SEC = 0.005
 
@@ -22,6 +24,7 @@ const STEPPED_RELEASE_SEC = 0.008
 const STEPPED_MIN_HOLD_START_SEC = 0.005
 
 const NOTE_ATTACK_SEC = 0.006
+
 /** Fraction of a note's length after which the gain drops from its peak to the sustain level. */
 const NOTE_SUSTAIN_POINT = 0.75
 const NOTE_SUSTAIN_LEVEL = 0.85
@@ -31,11 +34,13 @@ interface AudioEngine {
   readonly waves: Readonly<Record<WaveName, PeriodicWave>>
 }
 
-function createWave(ctx: AudioContext, harmonics: readonly number[]): PeriodicWave {
-  return ctx.createPeriodicWave(
-    new Float32Array(harmonics.length),
-    Float32Array.from(harmonics)
-  )
+interface Voice {
+  readonly osc: OscillatorNode
+  readonly gain: GainNode
+}
+
+function createWave(ctx: AudioContext, harmonics: ReadonlyArray<number>): PeriodicWave {
+  return ctx.createPeriodicWave(new Float32Array(harmonics.length), Float32Array.from(harmonics))
 }
 
 class ArcadeSoundSynthesizer {
@@ -51,11 +56,13 @@ class ArcadeSoundSynthesizer {
     const unlock = () => {
       this.getEngine()
     }
+
     window.addEventListener("keydown", unlock, { once: true, passive: true })
     window.addEventListener("pointerdown", unlock, {
       once: true,
       passive: true,
     })
+
     return () => {
       window.removeEventListener("keydown", unlock)
       window.removeEventListener("pointerdown", unlock)
@@ -64,7 +71,10 @@ class ArcadeSoundSynthesizer {
 
   public setEnabled(next: boolean): void {
     this.enabled = next
-    if (!next) this.stopAll()
+
+    if (!next) {
+      this.stopAll()
+    }
   }
 
   public stopAll(): void {
@@ -76,29 +86,40 @@ class ArcadeSoundSynthesizer {
         // The node is silent either way, so the error carries no information.
       }
     }
+
     this.activeNodes.clear()
   }
 
-  public playEvents(events: readonly SoundEvent[]): void {
-    if (!this.enabled || events.length === 0) return
+  public playEvents(events: ReadonlyArray<SoundEvent>): void {
+    if (!this.enabled || events.length === 0) {
+      return
+    }
+
     const engine = this.getEngine()
-    if (!engine) return
+
+    if (!engine) {
+      return
+    }
+
     for (const event of events) {
       this.play(engine, event)
     }
   }
 
   private getEngine(): AudioEngine | null {
-    if (!this.enabled || typeof window === "undefined") return null
+    if (!this.enabled || typeof window === "undefined") {
+      return null
+    }
 
     if (!this.engine) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext
-      if (!AudioCtx) return null
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+
+      if (!AudioCtx) {
+        return null
+      }
 
       const ctx = new AudioCtx()
+
       this.engine = {
         ctx,
         waves: {
@@ -113,14 +134,19 @@ class ArcadeSoundSynthesizer {
         // Rejected until the page has received a user gesture; the next gesture retries.
       })
     }
+
     return this.engine
   }
 
   private play(engine: AudioEngine, event: SoundEvent): void {
-    if (interruptsPlayback(event)) this.stopAll()
+    if (interruptsPlayback(event)) {
+      this.stopAll()
+    }
+
     for (const tone of getSteppedTones(event)) {
       this.playSteppedTone(engine, tone)
     }
+
     for (const note of getScheduledNotes(event)) {
       this.playNote(engine, note)
     }
@@ -132,17 +158,20 @@ class ArcadeSoundSynthesizer {
     wave: WaveName,
     startTime: number,
     endTime: number
-  ): { osc: OscillatorNode; gain: GainNode } {
+  ): Voice {
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
+
     osc.setPeriodicWave(waves[wave])
     osc.connect(gain)
     gain.connect(ctx.destination)
 
     this.activeNodes.add(osc)
     osc.onended = () => this.activeNodes.delete(osc)
+
     osc.start(startTime)
     osc.stop(endTime + STOP_PADDING_SEC)
+
     return { osc, gain }
   }
 
@@ -150,7 +179,9 @@ class ArcadeSoundSynthesizer {
     engine: AudioEngine,
     { frequencies, wave, peakGain, frameSec, delaySec }: SteppedTone
   ): void {
-    if (frequencies.length === 0) return
+    if (frequencies.length === 0) {
+      return
+    }
 
     const start = engine.ctx.currentTime + delaySec
     const duration = frequencies.length * frameSec
@@ -164,10 +195,7 @@ class ArcadeSoundSynthesizer {
     gain.gain.linearRampToValueAtTime(peakGain, start + STEPPED_ATTACK_SEC)
     gain.gain.setValueAtTime(
       peakGain,
-      Math.max(
-        start + STEPPED_MIN_HOLD_START_SEC,
-        start + duration - STEPPED_RELEASE_SEC
-      )
+      Math.max(start + STEPPED_MIN_HOLD_START_SEC, start + duration - STEPPED_RELEASE_SEC)
     )
     gain.gain.exponentialRampToValueAtTime(SILENCE, start + duration)
   }
@@ -177,12 +205,7 @@ class ArcadeSoundSynthesizer {
     { freq, startSec, durationSec, wave, peakGain }: ScheduledNote
   ): void {
     const start = engine.ctx.currentTime + startSec
-    const { osc, gain } = this.createVoice(
-      engine,
-      wave,
-      start,
-      start + durationSec
-    )
+    const { osc, gain } = this.createVoice(engine, wave, start, start + durationSec)
 
     osc.frequency.setValueAtTime(freq, start)
 

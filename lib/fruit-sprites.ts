@@ -10,7 +10,7 @@ const GREEN = COLOR.go
 const BROWN = COLOR.stem
 const ORANGE = COLOR.clyde
 
-export const FRUIT_PIXELS: Readonly<Record<FruitType, readonly FruitRect[]>> = {
+export const FRUIT_PIXELS: Readonly<Record<FruitType, ReadonlyArray<FruitRect>>> = {
   cherry: [
     [7, 1, 3, 1, GREEN],
     [5, 2, 2, 1, BROWN],

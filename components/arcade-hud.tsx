@@ -82,13 +82,9 @@ export function ArcadeStatusOverlay({ store }: HudProps) {
         className={`${arcadeFont.className} absolute left-1/2 top-[56.2%] -translate-x-1/2 -translate-y-1/2 pointer-events-none z-40`}
       >
         {status === "READY" ? (
-          <span className="text-pac text-xs tracking-[0.2em] bg-black px-1">
-            READY!
-          </span>
+          <span className="text-pac text-xs tracking-[0.2em] bg-black px-1">READY!</span>
         ) : (
-          <span className="text-blinky text-xs tracking-[0.15em] bg-black px-1">
-            GAME OVER
-          </span>
+          <span className="text-blinky text-xs tracking-[0.15em] bg-black px-1">GAME OVER</span>
         )}
       </div>
     )
@@ -103,9 +99,7 @@ export function ArcadeStatusOverlay({ store }: HudProps) {
         {status === "WON" && (
           <span className="text-pac text-xs">ALL {MAX_LEVEL} LEVELS CLEAR!</span>
         )}
-        {status === "PAUSED" && (
-          <span className="text-pac text-xs">LEVEL {level} PAUSED</span>
-        )}
+        {status === "PAUSED" && <span className="text-pac text-xs">LEVEL {level} PAUSED</span>}
       </div>
     </div>
   )

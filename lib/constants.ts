@@ -1,13 +1,13 @@
 import { COLOR } from "./palette"
-import {
-  type BonusFruitState,
-  type Direction,
-  type GhostId,
-  type GhostScoreValue,
-  type LevelNumber,
-  type LevelSpec,
-  type PacmanEntity,
-  type TilePosition,
+import type {
+  BonusFruitState,
+  Direction,
+  GhostId,
+  GhostScoreValue,
+  LevelNumber,
+  LevelSpec,
+  PacmanEntity,
+  TilePosition,
 } from "./types"
 
 export const ROWS = 31
@@ -100,7 +100,7 @@ export const LEVEL_SPECS: Readonly<Record<LevelNumber, LevelSpec>> = {
   },
 }
 
-export const OG_MAZE_TEMPLATE: readonly string[] = [
+export const OG_MAZE_TEMPLATE: ReadonlyArray<string> = [
   "1111111111111111111111111111",
   "1222222222222112222222222221",
   "1211112111112112111112111121",
@@ -134,7 +134,7 @@ export const OG_MAZE_TEMPLATE: readonly string[] = [
   "1111111111111111111111111111",
 ]
 
-export const DIR_PRIORITY: readonly Direction[] = ["UP", "LEFT", "DOWN", "RIGHT"]
+export const DIR_PRIORITY: ReadonlyArray<Direction> = ["UP", "LEFT", "DOWN", "RIGHT"]
 
 export const DIRS: Readonly<
   Record<Direction, { readonly dr: number; readonly dc: number; readonly opposite: Direction }>
@@ -157,7 +157,7 @@ export const TILE = {
 } as const
 
 export const INITIAL_LIVES = 3
-export const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4, 5]
+export const LEVELS: ReadonlyArray<LevelNumber> = [1, 2, 3, 4, 5]
 export const MAX_LEVEL = 5 satisfies LevelNumber
 
 /** Row of the wrap-around tunnel; the only row where entities may leave the grid horizontally. */
@@ -184,12 +184,14 @@ export const PACMAN_DEATH_FIRST_FRAME = 3
 export const PACMAN_DEATH_FRAME_COUNT = 5
 
 /** Cumulative dots eaten at which the bonus fruit appears. */
-export const FRUIT_SPAWN_DOTS: readonly number[] = [70, 170]
+export const FRUIT_SPAWN_DOTS: ReadonlyArray<number> = [70, 170]
 export const FRUIT_LIFETIME_TICKS = 58
 export const FRUIT_POPUP_TICKS = 14
 
 /** Points for the 1st..4th ghost eaten under a single energizer. */
-export const GHOST_COMBO_SCORES = [200, 400, 800, 1600] as const satisfies readonly GhostScoreValue[]
+export const GHOST_COMBO_SCORES = [
+  200, 400, 800, 1600,
+] as const satisfies ReadonlyArray<GhostScoreValue>
 
 /** Frightened ghosts flash white on even ticks once the timer drops to this value. */
 export const FRIGHT_FLASH_THRESHOLD = 10
@@ -209,8 +211,8 @@ export const GHOST_HOUSE_CENTER: TilePosition = { r: 14, c: 13 }
 export const GHOST_HOUSE_EXIT: TilePosition = { r: 11, c: 13 }
 
 /** NORMAL ghosts may not turn UP on these rows at these columns (arcade intersection rule). */
-export const NO_UPWARD_TURN_ROWS: readonly number[] = [11, 23]
-export const NO_UPWARD_TURN_COLS: readonly number[] = [12, 15]
+export const NO_UPWARD_TURN_ROWS: ReadonlyArray<number> = [11, 23]
+export const NO_UPWARD_TURN_COLS: ReadonlyArray<number> = [12, 15]
 
 interface GhostMeta {
   readonly name: string
@@ -222,7 +224,7 @@ interface GhostMeta {
 }
 
 /** Single source of truth for per-ghost constants. The order of `GHOST_IDS` defines packed ghost codes. */
-export const GHOST_IDS: readonly GhostId[] = ["blinky", "pinky", "inky", "clyde"]
+export const GHOST_IDS: ReadonlyArray<GhostId> = ["blinky", "pinky", "inky", "clyde"]
 
 export const GHOST_META: Readonly<Record<GhostId, GhostMeta>> = {
   blinky: {

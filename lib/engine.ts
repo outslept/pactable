@@ -14,7 +14,6 @@ import {
   INITIAL_PACMAN,
   LEVEL_CLEAR_TICKS,
   LEVEL_SPECS,
-  MAX_LEVEL,
   PACMAN_CHEW_FRAMES,
   PACMAN_DEATH_FIRST_FRAME,
   PACMAN_DEATH_FRAME_COUNT,
@@ -23,12 +22,7 @@ import {
   TILE,
   TUNNEL_ROW,
 } from "./constants"
-import {
-  createInitialGhosts,
-  getGlobalWaveMode,
-  stepElroyBonus,
-  stepGhosts,
-} from "./ghost-ai"
+import { createInitialGhosts, getGlobalWaveMode, stepElroyBonus, stepGhosts } from "./ghost-ai"
 import { INITIAL_MAZE } from "./maze"
 import type {
   Direction,
@@ -51,12 +45,16 @@ const ENERGIZER_SCORE = 50
 /** The siren sound is retriggered every N ticks while no pellet is eaten. */
 const SIREN_TICK_PERIOD = 2
 
-const PACMAN_BLOCKING_TILES: readonly number[] = [
-  TILE.WALL,
-  TILE.DOOR,
-  TILE.HOUSE,
-  TILE.VOID,
-]
+const PACMAN_BLOCKING_TILES = new Set<number>([TILE.WALL, TILE.DOOR, TILE.HOUSE, TILE.VOID])
+
+/** The level that follows each level, or null after the last one. */
+const NEXT_LEVEL = {
+  1: 2,
+  2: 3,
+  3: 4,
+  4: 5,
+  5: null,
+} as const satisfies Readonly<Record<LevelNumber, LevelNumber | null>>
 
 type Board = GameState["board"]
 type BonusFruit = GameState["bonusFruit"]
@@ -112,6 +110,7 @@ export function createLevelState(
   { score = 0, highScore = 0, lives = INITIAL_LIVES }: LevelStateOptions = {}
 ): GameState {
   const { board, totalDots } = INITIAL_MAZE
+
   return {
     ...createRoundState(level),
     level,
@@ -159,6 +158,7 @@ function stepFreeze(prev: GameState): EngineStepResult {
       sounds: [],
     }
   }
+
   return {
     state: { ...prev, status: "PLAYING", statusTimer: 0, ghostPopup: null },
     sounds: [],
@@ -172,6 +172,7 @@ function getDeathFrame(timer: number): number {
     PACMAN_DEATH_FRAME_COUNT - 1,
     Math.floor((progress / DEATH_ANIM_TICKS) * PACMAN_DEATH_FRAME_COUNT)
   )
+
   return PACMAN_DEATH_FIRST_FRAME + index
 }
 
@@ -182,6 +183,7 @@ function getDeathFrame(timer: number): number {
 function stepDying(prev: GameState): EngineStepResult {
   if (prev.statusTimer > 1) {
     const statusTimer = prev.statusTimer - 1
+
     return {
       state: {
         ...prev,
@@ -193,6 +195,7 @@ function stepDying(prev: GameState): EngineStepResult {
   }
 
   const lives = prev.lives - 1
+
   if (lives <= 0) {
     return {
       state: { ...prev, lives: 0, status: "GAME_OVER", statusTimer: 0 },
@@ -215,19 +218,20 @@ function stepLevelClear(prev: GameState): EngineStepResult {
     }
   }
 
-  if (prev.level < MAX_LEVEL) {
-    const nextLevel = (prev.level + 1) as LevelNumber
-    return {
-      state: createLevelState(nextLevel, {
-        score: prev.score,
-        highScore: prev.highScore,
-        lives: prev.lives,
-      }),
-      sounds: [{ type: "START_MELODY" }],
-    }
+  const nextLevel = NEXT_LEVEL[prev.level]
+
+  if (nextLevel === null) {
+    return { state: { ...prev, status: "WON", statusTimer: 0 }, sounds: [] }
   }
 
-  return { state: { ...prev, status: "WON", statusTimer: 0 }, sounds: [] }
+  return {
+    state: createLevelState(nextLevel, {
+      score: prev.score,
+      highScore: prev.highScore,
+      lives: prev.lives,
+    }),
+    sounds: [{ type: "START_MELODY" }],
+  }
 }
 
 function stepPlaying(prev: GameState): EngineStepResult {
@@ -270,8 +274,7 @@ function stepPlaying(prev: GameState): EngineStepResult {
   }
 
   // The wave clock stands still while ghosts are frightened.
-  const waveTick =
-    pellet.frightenedTimer > 0 ? prev.waveTick : prev.waveTick + 1
+  const waveTick = pellet.frightenedTimer > 0 ? prev.waveTick : prev.waveTick + 1
   const nextMode = getGlobalWaveMode(waveTick, prev.level)
   const contact = advanceGhosts(prev, pellet, pacman, nextMode, tick)
   const score = pickupScore + contact.points
@@ -317,16 +320,19 @@ function stepPlaying(prev: GameState): EngineStepResult {
   }
 }
 
-function canPacmanWalk(
-  board: Board,
-  from: TilePosition,
-  dir: Direction
-): boolean {
+function canPacmanWalk(board: Board, from: TilePosition, dir: Direction): boolean {
   const r = from.r + DIRS[dir].dr
   const c = from.c + DIRS[dir].dc
-  if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) return true
-  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false
-  return !PACMAN_BLOCKING_TILES.includes(board[r][c])
+
+  if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) {
+    return true
+  }
+
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
+    return false
+  }
+
+  return !PACMAN_BLOCKING_TILES.has(board[r][c])
 }
 
 /**
@@ -334,11 +340,11 @@ function canPacmanWalk(
  * applied as soon as its corridor opens, otherwise he keeps going straight.
  */
 function movePacman(pacman: PacmanEntity, board: Board): PacmanEntity {
-  const dir = canPacmanWalk(board, pacman, pacman.nextDir)
-    ? pacman.nextDir
-    : pacman.dir
+  const dir = canPacmanWalk(board, pacman, pacman.nextDir) ? pacman.nextDir : pacman.dir
 
-  if (!canPacmanWalk(board, pacman, dir)) return { ...pacman, dir }
+  if (!canPacmanWalk(board, pacman, dir)) {
+    return { ...pacman, dir }
+  }
 
   return {
     ...pacman,
@@ -351,12 +357,7 @@ function movePacman(pacman: PacmanEntity, board: Board): PacmanEntity {
 
 type PelletResult = Pick<
   GameState,
-  | "board"
-  | "score"
-  | "dotsLeft"
-  | "dotsEaten"
-  | "frightenedTimer"
-  | "ghostCombo"
+  "board" | "score" | "dotsLeft" | "dotsEaten" | "frightenedTimer" | "ghostCombo"
 > & {
   energizerEaten: boolean
   sound: SoundEvent | null
@@ -368,8 +369,7 @@ function consumePellet(
   at: TilePosition,
   frightenedTicks: number
 ): PelletResult {
-  const { board, score, dotsLeft, dotsEaten, frightenedTimer, ghostCombo } =
-    state
+  const { board, score, dotsLeft, dotsEaten, frightenedTimer, ghostCombo } = state
   const tile = board[at.r][at.c]
 
   if (tile !== TILE.DOT && tile !== TILE.ENERGIZER) {
@@ -387,6 +387,7 @@ function consumePellet(
 
   const nextBoard = [...board]
   const nextRow = [...board[at.r]]
+
   nextRow[at.c] = TILE.EMPTY
   nextBoard[at.r] = nextRow
 
@@ -403,7 +404,7 @@ function consumePellet(
     energizerEaten: isEnergizer,
     sound: isEnergizer
       ? { type: "EAT_ENERGIZER" }
-      : { type: "WAKA", phase: (nextDotsEaten & 1) as 0 | 1 },
+      : { type: "WAKA", phase: nextDotsEaten % 2 === 0 ? 0 : 1 },
   }
 }
 
@@ -412,8 +413,8 @@ function collectSounds(
   fruitCollected: boolean,
   ateGhost: boolean,
   tick: number
-): SoundEvent[] {
-  const sounds: SoundEvent[] = []
+): Array<SoundEvent> {
+  const sounds: Array<SoundEvent> = []
 
   if (pellet.sound) {
     sounds.push(pellet.sound)
@@ -425,16 +426,26 @@ function collectSounds(
     })
   }
 
-  if (fruitCollected) sounds.push({ type: "EAT_FRUIT" })
-  if (ateGhost) sounds.push({ type: "EAT_GHOST" })
+  if (fruitCollected) {
+    sounds.push({ type: "EAT_FRUIT" })
+  }
+
+  if (ateGhost) {
+    sounds.push({ type: "EAT_GHOST" })
+  }
+
   return sounds
 }
 
 /** Counts down the fruit's lifetime and the score popup shown after it is eaten. */
 function decayBonusFruit(fruit: BonusFruit): BonusFruit {
-  if (!fruit.active && fruit.popupTimer <= 0) return fruit
+  if (!fruit.active && fruit.popupTimer <= 0) {
+    return fruit
+  }
+
   const timer = fruit.active ? fruit.timer - 1 : 0
   const popupTimer = Math.max(0, fruit.popupTimer - 1)
+
   return {
     active: fruit.active && timer > 0,
     timer,
@@ -450,24 +461,28 @@ interface FruitInput {
   readonly fruitPoints: FruitScoreValue
 }
 
+interface FruitUpdate {
+  readonly bonusFruit: BonusFruit
+  readonly points: number
+  readonly collected: boolean
+}
+
 /** Spawns the fruit at the dot thresholds and lets Pac-Man collect it. */
 function updateBonusFruit(
   fruit: BonusFruit,
   { pacman, dotsEaten, dotsEatenBefore, fruitPoints }: FruitInput
-): { bonusFruit: BonusFruit; points: number; collected: boolean } {
-  const shouldSpawn =
-    FRUIT_SPAWN_DOTS.includes(dotsEaten) && dotsEaten !== dotsEatenBefore
+): FruitUpdate {
+  const shouldSpawn = FRUIT_SPAWN_DOTS.includes(dotsEaten) && dotsEaten !== dotsEatenBefore
 
   const current: BonusFruit = shouldSpawn
     ? { ...INITIAL_BONUS_FRUIT, active: true, timer: FRUIT_LIFETIME_TICKS }
     : fruit
 
-  const collected =
-    current.active &&
-    pacman.r === FRUIT_SPAWN_ROW &&
-    pacman.c === FRUIT_SPAWN_COL
+  const collected = current.active && pacman.r === FRUIT_SPAWN_ROW && pacman.c === FRUIT_SPAWN_COL
 
-  if (!collected) return { bonusFruit: current, points: 0, collected: false }
+  if (!collected) {
+    return { bonusFruit: current, points: 0, collected: false }
+  }
 
   return {
     bonusFruit: {
@@ -492,9 +507,9 @@ interface GhostStateUpdate {
  * owes the reversal, so it is applied together with the recovery.
  */
 function updateGhostStates(
-  ghosts: readonly Ghost[],
+  ghosts: ReadonlyArray<Ghost>,
   { energizerEaten, frightenedTimer, modeSwitched }: GhostStateUpdate
-): Ghost[] {
+): Array<Ghost> {
   return ghosts.map((ghost): Ghost => {
     if (energizerEaten && ghost.state !== "EATEN") {
       return {
@@ -503,6 +518,7 @@ function updateGhostStates(
         dir: DIRS[ghost.dir].opposite,
       }
     }
+
     if (frightenedTimer === 0 && ghost.state === "FRIGHTENED") {
       return {
         ...ghost,
@@ -510,26 +526,31 @@ function updateGhostStates(
         dir: modeSwitched ? DIRS[ghost.dir].opposite : ghost.dir,
       }
     }
+
     if (modeSwitched && ghost.state === "NORMAL") {
       return { ...ghost, dir: DIRS[ghost.dir].opposite }
     }
+
     return ghost
   })
 }
 
 type ContactOutcome = "NONE" | "EATEN" | "CAUGHT"
 
-function getContactOutcome(
-  ghost: Ghost,
-  pacman: TilePosition
-): ContactOutcome {
-  if (ghost.r !== pacman.r || ghost.c !== pacman.c) return "NONE"
-  if (ghost.state === "FRIGHTENED") return "EATEN"
+function getContactOutcome(ghost: Ghost, pacman: TilePosition): ContactOutcome {
+  if (ghost.r !== pacman.r || ghost.c !== pacman.c) {
+    return "NONE"
+  }
+
+  if (ghost.state === "FRIGHTENED") {
+    return "EATEN"
+  }
+
   return ghost.state === "NORMAL" ? "CAUGHT" : "NONE"
 }
 
 interface ContactResult {
-  readonly ghosts: readonly Ghost[]
+  readonly ghosts: ReadonlyArray<Ghost>
   readonly ghostCombo: number
   /** Points earned from ghosts eaten in this pass. */
   readonly points: number
@@ -544,11 +565,11 @@ interface ContactResult {
  * for combo points, normal ghosts catch him. Eyes are harmless.
  */
 function resolveContacts(
-  ghosts: readonly Ghost[],
+  ghosts: ReadonlyArray<Ghost>,
   pacman: TilePosition,
   ghostCombo: number
 ): ContactResult {
-  const resolved: Ghost[] = []
+  const resolved: Array<Ghost> = []
   let combo = ghostCombo
   let points = 0
   let popup: GhostPopupState | null = null
@@ -559,14 +580,20 @@ function resolveContacts(
 
     if (outcome === "EATEN") {
       combo += 1
+
       const ghostPoints = getGhostComboScore(combo)
+
       points += ghostPoints
       popup = { r: pacman.r, c: pacman.c, points: ghostPoints }
       resolved.push({ ...ghost, state: "EATEN" })
+
       continue
     }
 
-    if (outcome === "CAUGHT") pacCaught = true
+    if (outcome === "CAUGHT") {
+      pacCaught = true
+    }
+
     resolved.push(ghost)
   }
 
@@ -606,7 +633,10 @@ function advanceGhosts(
   })
 
   const beforeMove = resolveContacts(ghosts, pacman, pellet.ghostCombo)
-  if (isDecisive(beforeMove)) return beforeMove
+
+  if (isDecisive(beforeMove)) {
+    return beforeMove
+  }
 
   const stepContext = {
     board: pellet.board,
@@ -619,10 +649,16 @@ function advanceGhosts(
 
   const moved = stepGhosts(beforeMove.ghosts, stepContext)
   const afterMove = resolveContacts(moved, pacman, beforeMove.ghostCombo)
-  if (isDecisive(afterMove)) return afterMove
+
+  if (isDecisive(afterMove)) {
+    return afterMove
+  }
 
   const boosted = stepElroyBonus(afterMove.ghosts, stepContext)
-  if (boosted === afterMove.ghosts) return afterMove
+
+  if (boosted === afterMove.ghosts) {
+    return afterMove
+  }
 
   return resolveContacts(boosted, pacman, afterMove.ghostCombo)
 }

@@ -9,7 +9,7 @@ interface DPadButton {
   readonly rotation: string
 }
 
-const DPAD_BUTTONS: readonly DPadButton[] = [
+const DPAD_BUTTONS: ReadonlyArray<DPadButton> = [
   {
     direction: "UP",
     label: "Move up",
@@ -73,7 +73,9 @@ export function TouchControls({ onDirection }: TouchControlsProps) {
           // assistive activation, which reports detail === 0.
           onPointerDown={() => onDirection(direction)}
           onClick={(e) => {
-            if (e.detail === 0) onDirection(direction)
+            if (e.detail === 0) {
+              onDirection(direction)
+            }
           }}
           className={`${DPAD_BUTTON_CLASS} ${placement}`}
         >

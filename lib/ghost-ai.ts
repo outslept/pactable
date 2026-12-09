@@ -17,18 +17,18 @@ import {
   TILE,
   TUNNEL_ROW,
 } from "./constants"
-import {
-  type Direction,
-  type Ghost,
-  type GhostAppearance,
-  type GhostMode,
-  type LevelNumber,
-  type PacmanEntity,
-  type TilePosition,
+import type {
+  Direction,
+  Ghost,
+  GhostAppearance,
+  GhostMode,
+  LevelNumber,
+  PacmanEntity,
+  TilePosition,
 } from "./types"
 /** Everything a ghost needs to know about the world to take one step. */
 export interface GhostStepContext {
-  board: readonly (readonly number[])[]
+  board: ReadonlyArray<ReadonlyArray<number>>
   pacman: PacmanEntity
   blinky: Ghost
   globalMode: GhostMode
@@ -51,12 +51,11 @@ const ELROY_BONUS_STEP_PERIOD: Readonly<Record<ElroyStage, number>> = {
   2: 5,
 }
 /** Blinky's Elroy stage for the number of dots still on the board. */
-export function getElroyStage(
-  dotsLeft: number,
-  level: LevelNumber
-): ElroyStage {
+export function getElroyStage(dotsLeft: number, level: LevelNumber): ElroyStage {
   const { elroy1Dots, elroy2Dots } = LEVEL_SPECS[level]
-  if (dotsLeft <= elroy2Dots) return 2
+  if (dotsLeft <= elroy2Dots) {
+    return 2
+  }
   return dotsLeft <= elroy1Dots ? 1 : 0
 }
 /**
@@ -64,7 +63,7 @@ export function getElroyStage(
  * Blinky starts outside above the pen door; Pinky, Inky, and Clyde start inside.
  * Initial `targetR`/`targetC` point to each ghost's fixed SCATTER corner.
  */
-export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
+export function createInitialGhosts(level: LevelNumber): ReadonlyArray<Ghost> {
   const { releaseTicks } = LEVEL_SPECS[level]
   return GHOST_IDS.map((id): Ghost => {
     const { scatterTarget, spawn } = GHOST_META[id]
@@ -79,9 +78,7 @@ export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
   })
 }
 /** Resolves the sprite props for a ghost: its color comes from `GHOST_META`. */
-export function getGhostAppearance(
-  ghost: Pick<Ghost, "id" | "state" | "dir">
-): GhostAppearance {
+export function getGhostAppearance(ghost: Pick<Ghost, "id" | "state" | "dir">): GhostAppearance {
   return {
     state: ghost.state,
     color: GHOST_META[ghost.id].color,
@@ -89,10 +86,7 @@ export function getGhostAppearance(
   }
 }
 /** Global SCATTER/CHASE mode for a wave-clock reading, per the level's schedule. */
-export function getGlobalWaveMode(
-  waveTick: number,
-  level: LevelNumber
-): GhostMode {
+export function getGlobalWaveMode(waveTick: number, level: LevelNumber): GhostMode {
   const waves = LEVEL_SPECS[level].scatterWaves
   const isScatter = waves.some((w) => waveTick >= w.start && waveTick < w.end)
   return isScatter ? "SCATTER" : "CHASE"
@@ -104,9 +98,7 @@ export function isInsideGhostHouse(r: number, c: number): boolean {
 }
 /** Whether a frightened ghost is in the white half of its end-of-fright flash. */
 export function isFrightFlashing(frightenedTimer: number): boolean {
-  return (
-    frightenedTimer <= FRIGHT_FLASH_THRESHOLD && frightenedTimer % 2 === 0
-  )
+  return frightenedTimer <= FRIGHT_FLASH_THRESHOLD && frightenedTimer % 2 === 0
 }
 function squaredDistance(a: TilePosition, b: TilePosition): number {
   return (a.r - b.r) ** 2 + (a.c - b.c) ** 2
@@ -122,10 +114,7 @@ function translate(from: TilePosition, dir: Direction): TilePosition {
  * Tile `distance` steps ahead of Pac-Man. Facing UP also shifts the tile
  * `distance` columns left, reproducing the arcade ROM overflow bug.
  */
-function tileAheadOfPacman(
-  pacman: PacmanEntity,
-  distance: number
-): TilePosition {
+function tileAheadOfPacman(pacman: PacmanEntity, distance: number): TilePosition {
   if (pacman.dir === "UP") {
     return { r: pacman.r - distance, c: pacman.c - distance }
   }
@@ -143,11 +132,14 @@ export function computeGhostTarget(
   dotsLeft: number,
   level: LevelNumber
 ): TilePosition {
-  if (ghost.state === "EATEN") return GHOST_HOUSE_CENTER
-  if (isInsideGhostHouse(ghost.r, ghost.c)) return GHOST_HOUSE_EXIT
+  if (ghost.state === "EATEN") {
+    return GHOST_HOUSE_CENTER
+  }
+  if (isInsideGhostHouse(ghost.r, ghost.c)) {
+    return GHOST_HOUSE_EXIT
+  }
   // An "angry" Blinky ignores SCATTER and keeps chasing Pac-Man.
-  const isBlinkyAngry =
-    ghost.id === "blinky" && getElroyStage(dotsLeft, level) > 0
+  const isBlinkyAngry = ghost.id === "blinky" && getElroyStage(dotsLeft, level) > 0
   if (globalMode === "SCATTER" && !isBlinkyAngry) {
     return GHOST_META[ghost.id].scatterTarget
   }
@@ -187,22 +179,26 @@ function getValidDirections(
   ghost: Ghost,
   board: GhostStepContext["board"],
   inHouse: boolean
-): readonly Direction[] {
+): ReadonlyArray<Direction> {
   const reverse = DIRS[ghost.dir].opposite
   return DIR_PRIORITY.filter((dir) => {
-    if (dir === reverse) return false
+    if (dir === reverse) {
+      return false
+    }
     const r = ghost.r + DIRS[dir].dr
     const c = ghost.c + DIRS[dir].dc
-    if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) return true
-    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false
+    if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) {
+      return true
+    }
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
+      return false
+    }
     const tile = board[r][c]
-    if (tile === TILE.WALL || tile === TILE.VOID) return false
+    if (tile === TILE.WALL || tile === TILE.VOID) {
+      return false
+    }
     // Only ghosts leaving the pen or returning as eyes may cross the door and interior.
-    if (
-      (tile === TILE.DOOR || tile === TILE.HOUSE) &&
-      !inHouse &&
-      ghost.state !== "EATEN"
-    ) {
+    if ((tile === TILE.DOOR || tile === TILE.HOUSE) && !inHouse && ghost.state !== "EATEN") {
       return false
     }
     return !isUpwardTurnRestricted(ghost, dir)
@@ -214,7 +210,7 @@ function getValidDirections(
  */
 function chooseDirection(
   ghost: Ghost,
-  candidates: readonly Direction[],
+  candidates: ReadonlyArray<Direction>,
   target: TilePosition,
   inHouse: boolean,
   random: () => number
@@ -235,17 +231,10 @@ function chooseDirection(
 }
 /** Advances one ghost by at most one tile. Returns the same object when it does not move. */
 export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
-  const {
-    board,
-    pacman,
-    blinky,
-    globalMode,
-    dotsLeft,
-    tick,
-    level,
-    random = Math.random,
-  } = context
-  if (tick < ghost.releaseTick) return ghost
+  const { board, pacman, blinky, globalMode, dotsLeft, tick, level, random = Math.random } = context
+  if (tick < ghost.releaseTick) {
+    return ghost
+  }
   // Eyes reaching the center of the ghost house immediately revive and exit upward.
   if (
     ghost.state === "EATEN" &&
@@ -257,18 +246,11 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
   if (ghost.state === "FRIGHTENED" && tick % FRIGHT_SKIP_PERIOD === 0) {
     return ghost
   }
-  const target = computeGhostTarget(
-    ghost,
-    pacman,
-    blinky,
-    globalMode,
-    dotsLeft,
-    level
-  )
+  const target = computeGhostTarget(ghost, pacman, blinky, globalMode, dotsLeft, level)
   const inHouse = isInsideGhostHouse(ghost.r, ghost.c)
   const validDirs = getValidDirections(ghost, board, inHouse)
   // A dead end forces a reversal.
-  const candidates: readonly Direction[] =
+  const candidates: ReadonlyArray<Direction> =
     validDirs.length > 0 ? validDirs : [DIRS[ghost.dir].opposite]
   const dir = chooseDirection(ghost, candidates, target, inHouse, random)
   return {
@@ -284,9 +266,9 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
  * Inky sees Blinky where he stood before this tick's move, as in the arcade.
  */
 export function stepGhosts(
-  ghosts: readonly Ghost[],
+  ghosts: ReadonlyArray<Ghost>,
   context: Omit<GhostStepContext, "blinky">
-): Ghost[] {
+): Array<Ghost> {
   const blinky = ghosts.find((g) => g.id === "blinky") ?? ghosts[0]
   return ghosts.map((ghost) => stepGhost(ghost, { ...context, blinky }))
 }
@@ -297,11 +279,13 @@ export function stepGhosts(
  * regular one, so Blinky cannot jump over Pac-Man.
  */
 export function stepElroyBonus(
-  ghosts: readonly Ghost[],
+  ghosts: ReadonlyArray<Ghost>,
   context: Omit<GhostStepContext, "blinky">
-): readonly Ghost[] {
+): ReadonlyArray<Ghost> {
   const index = ghosts.findIndex((g) => g.id === "blinky")
-  if (index === -1) return ghosts
+  if (index === -1) {
+    return ghosts
+  }
   const blinky = ghosts[index]
   const { tick, dotsLeft, level } = context
   const isActive =
@@ -309,7 +293,9 @@ export function stepElroyBonus(
     tick >= blinky.releaseTick &&
     !isInsideGhostHouse(blinky.r, blinky.c)
   const period = ELROY_BONUS_STEP_PERIOD[getElroyStage(dotsLeft, level)]
-  if (!isActive || period === 0 || tick % period !== 0) return ghosts
+  if (!isActive || period === 0 || tick % period !== 0) {
+    return ghosts
+  }
   const next = [...ghosts]
   next[index] = stepGhost(blinky, { ...context, blinky })
   return next

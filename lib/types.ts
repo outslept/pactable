@@ -38,7 +38,7 @@ export interface LevelSpec {
   readonly elroy2Dots: number
   readonly tickMs: number
   readonly releaseTicks: Readonly<Record<GhostId, number>>
-  readonly scatterWaves: readonly ScatterWave[]
+  readonly scatterWaves: ReadonlyArray<ScatterWave>
 }
 export interface BonusFruitState {
   readonly active: boolean
@@ -76,9 +76,9 @@ export interface PacmanEntity {
 }
 export interface GameState {
   readonly level: LevelNumber
-  readonly board: readonly (readonly number[])[]
+  readonly board: ReadonlyArray<ReadonlyArray<number>>
   readonly pacman: PacmanEntity
-  readonly ghosts: readonly Ghost[]
+  readonly ghosts: ReadonlyArray<Ghost>
   readonly bonusFruit: BonusFruitState
   readonly ghostPopup: GhostPopupState | null
   readonly score: number
@@ -100,7 +100,7 @@ export interface GameState {
 }
 export interface EngineStepResult {
   readonly state: GameState
-  readonly sounds: readonly SoundEvent[]
+  readonly sounds: ReadonlyArray<SoundEvent>
 }
 export interface MazeRow {
   readonly rowIndex: number

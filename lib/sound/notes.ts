@@ -7,7 +7,7 @@ export interface NoteStep {
 }
 
 /** First two bars of the intro jingle, the only part the game plays. */
-export const INTRO_LEAD_NOTES: readonly NoteStep[] = [
+export const INTRO_LEAD_NOTES: ReadonlyArray<NoteStep> = [
   { freq: 493.88, startSixteenth: 0, durationSixteenths: 1 },
   { freq: 987.77, startSixteenth: 1, durationSixteenths: 1 },
   { freq: 739.99, startSixteenth: 2, durationSixteenths: 1 },
@@ -24,7 +24,7 @@ export const INTRO_LEAD_NOTES: readonly NoteStep[] = [
   { freq: 659.25, startSixteenth: 14, durationSixteenths: 2 },
 ]
 
-export const INTRO_BASS_NOTES: readonly NoteStep[] = [
+export const INTRO_BASS_NOTES: ReadonlyArray<NoteStep> = [
   { freq: 123.47, startSixteenth: 0, durationSixteenths: 3 },
   { freq: 246.94, startSixteenth: 3, durationSixteenths: 1 },
   { freq: 123.47, startSixteenth: 4, durationSixteenths: 3 },
@@ -35,7 +35,7 @@ export const INTRO_BASS_NOTES: readonly NoteStep[] = [
   { freq: 261.63, startSixteenth: 15, durationSixteenths: 1 },
 ]
 
-export const LEVEL_CLEAR_FANFARE: readonly NoteStep[] = [
+export const LEVEL_CLEAR_FANFARE: ReadonlyArray<NoteStep> = [
   { freq: 523.25, startSixteenth: 0, durationSixteenths: 1 },
   { freq: 659.25, startSixteenth: 1, durationSixteenths: 1 },
   { freq: 783.99, startSixteenth: 2, durationSixteenths: 1 },

@@ -1,6 +1,7 @@
 "use client"
 
-import * as React from "react"
+import { memo } from "react"
+import type { CSSProperties } from "react"
 
 import { useCellPackedState } from "@/hooks/use-pacman-game"
 import { unpackCellState } from "@/lib/cell-packing"
@@ -28,14 +29,14 @@ interface ConcaveCorner {
   readonly dr: -1 | 1
   readonly dc: -1 | 1
   /** Anchors the corner to its cell edge and draws the two inner borders. */
-  readonly style: (border: string) => React.CSSProperties
+  readonly style: (border: string) => CSSProperties
 }
 
 /**
  * A concave corner fills the notch where two wall edges meet at a cell whose
  * diagonal neighbour is open. Its borders face the open diagonal.
  */
-const CONCAVE_CORNERS: readonly ConcaveCorner[] = [
+const CONCAVE_CORNERS: ReadonlyArray<ConcaveCorner> = [
   {
     id: "top-left",
     vertical: "top",
@@ -100,13 +101,17 @@ function WallTile({
   r,
   c,
 }: {
-  readonly board: readonly (readonly number[])[]
+  readonly board: ReadonlyArray<ReadonlyArray<number>>
   readonly r: number
   readonly c: number
 }) {
   const isSolid = (nr: number, nc: number) => {
-    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return true
+    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+      return true
+    }
+
     const tile = board[nr][nc]
+
     return tile === TILE.WALL || tile === TILE.DOOR || tile === TILE.VOID
   }
 
@@ -119,7 +124,7 @@ function WallTile({
 
   const border = `${WALL_BORDER} solid var(--maze-wall)`
 
-  const mainBoxStyle: React.CSSProperties = {
+  const mainBoxStyle: CSSProperties = {
     position: "absolute",
     top: open.top ? WALL_INSET : 0,
     bottom: open.bottom ? WALL_INSET : 0,
@@ -132,17 +137,19 @@ function WallTile({
     borderTopLeftRadius: open.top && open.left ? WALL_RADIUS : undefined,
     borderTopRightRadius: open.top && open.right ? WALL_RADIUS : undefined,
     borderBottomLeftRadius: open.bottom && open.left ? WALL_RADIUS : undefined,
-    borderBottomRightRadius:
-      open.bottom && open.right ? WALL_RADIUS : undefined,
+    borderBottomRightRadius: open.bottom && open.right ? WALL_RADIUS : undefined,
   }
 
   return (
     <>
       <div style={mainBoxStyle} className="pointer-events-none" />
+
       {CONCAVE_CORNERS.map(({ id, vertical, horizontal, dr, dc, style }) => {
-        const hasCorner =
-          !open[vertical] && !open[horizontal] && !isSolid(r + dr, c + dc)
-        if (!hasCorner) return null
+        const hasCorner = !open[vertical] && !open[horizontal] && !isSolid(r + dr, c + dc)
+
+        if (!hasCorner) {
+          return null
+        }
 
         return (
           <div
@@ -161,7 +168,7 @@ function WallTile({
   )
 }
 
-export const PacmanCell = React.memo(function PacmanCell({
+export const PacmanCell = memo(function PacmanCell({
   store,
   r,
   c,
@@ -171,6 +178,7 @@ export const PacmanCell = React.memo(function PacmanCell({
   readonly c: number
 }) {
   const packed = useCellPackedState(store, r, c)
+
   const {
     tile,
     wallFlash,
@@ -189,13 +197,12 @@ export const PacmanCell = React.memo(function PacmanCell({
       data-wall-flash={wallFlash || undefined}
       className="relative size-[1em] bg-black flex items-center justify-center overflow-visible select-none"
     >
-      {tile === TILE.WALL && (
-        <WallTile board={INITIAL_MAZE.board} r={r} c={c} />
-      )}
-      {tile === TILE.DOOR && (
-        <div className="w-full h-[0.2em] bg-pinky self-center" />
-      )}
+      {tile === TILE.WALL && <WallTile board={INITIAL_MAZE.board} r={r} c={c} />}
+
+      {tile === TILE.DOOR && <div className="w-full h-[0.2em] bg-pinky self-center" />}
+
       {tile === TILE.DOT && <div className="size-[0.25em] bg-peach" />}
+
       {tile === TILE.ENERGIZER && (
         <div
           className={`size-[0.7em] rounded-full bg-peach ${
@@ -203,11 +210,13 @@ export const PacmanCell = React.memo(function PacmanCell({
           }`}
         />
       )}
+
       {activeFruit && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none">
           <FruitSprite fruit={activeFruit} size="arcade" />
         </div>
       )}
+
       {scorePopup !== null && (
         <span
           // Scales with the cell but never drops below a legible 9px.
@@ -218,11 +227,13 @@ export const PacmanCell = React.memo(function PacmanCell({
           {scorePopup}
         </span>
       )}
+
       {pacman && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
           <PacmanSprite dir={pacman.dir} frame={pacman.frame} size="arcade" />
         </div>
       )}
+
       {ghost && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none">
           <GhostSprite ghost={ghost} tick={ghostAnim} isFlashing={ghostFlash} />

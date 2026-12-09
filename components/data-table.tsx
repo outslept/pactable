@@ -1,17 +1,20 @@
 "use client"
 
-import * as React from "react"
-import { useTable, type ColumnDef } from "@tanstack/react-table"
+import { memo } from "react"
 
-import { features, type PacmanTableFeatures } from "@/lib/data-table-features"
+import { useTable } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
+
+import { features } from "@/lib/data-table-features"
+import type { PacmanTableFeatures } from "@/lib/data-table-features"
 import type { MazeRow } from "@/lib/types"
 
 interface PacmanDataTableProps {
-  readonly columns: ColumnDef<PacmanTableFeatures, MazeRow>[]
-  readonly data: MazeRow[]
+  readonly columns: Array<ColumnDef<PacmanTableFeatures, MazeRow>>
+  readonly data: Array<MazeRow>
 }
 
-export const PacmanDataTable = React.memo(function PacmanDataTable({
+export const PacmanDataTable = memo(function PacmanDataTable({
   columns,
   data,
 }: PacmanDataTableProps) {

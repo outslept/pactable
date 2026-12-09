@@ -1,6 +1,7 @@
 "use client"
 
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
+import { createColumnHelper } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { COLS } from "@/lib/constants"
 import type { PacmanTableFeatures } from "@/lib/data-table-features"
@@ -13,13 +14,11 @@ const columnHelper = createColumnHelper<PacmanTableFeatures, MazeRow>()
 
 export function createPacmanColumns(
   store: PacmanStore
-): ColumnDef<PacmanTableFeatures, MazeRow>[] {
+): Array<ColumnDef<PacmanTableFeatures, MazeRow>> {
   return Array.from({ length: COLS }, (_, colIndex) =>
     columnHelper.display({
       id: `c_${colIndex}`,
-      cell: ({ row }) => (
-        <PacmanCell store={store} r={row.original.rowIndex} c={colIndex} />
-      ),
+      cell: ({ row }) => <PacmanCell store={store} r={row.original.rowIndex} c={colIndex} />,
     })
   )
 }

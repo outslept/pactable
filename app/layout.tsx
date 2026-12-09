@@ -15,8 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "pactable",
-  description:
-    "An arcade-faithful 1980 Pac-Man engine rendered inside a React data table.",
+  description: "An arcade-faithful 1980 Pac-Man engine rendered inside a React data table.",
 }
 
 export const viewport: Viewport = {
@@ -26,10 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-black">{children}</body>
     </html>
   )

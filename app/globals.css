@@ -85,7 +85,8 @@
       (
           100dvh - var(--maze-reserve-y) - env(safe-area-inset-top, 0px) -
             env(safe-area-inset-bottom, 0px)
-        ) / var(--maze-rows)
+        ) /
+        var(--maze-rows)
     ),
     2rem
   );

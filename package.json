@@ -2,11 +2,15 @@
   "name": "data-table-pacman",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "oxlint .",
+    "typecheck": "tsc --noEmit",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@tanstack/react-table": "^9.3.1",
@@ -15,13 +19,15 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.4",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4",
+    "tsrs": "7.1.0-rc.2",
     "typescript": "^5"
   },
   "packageManager": "pnpm@11.21.0"

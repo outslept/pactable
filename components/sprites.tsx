@@ -7,12 +7,7 @@ import {
   PACMAN_CHEW_PATHS,
   PACMAN_DEATH_PATHS,
 } from "@/lib/sprite-paths"
-import type {
-  Direction,
-  FruitType,
-  GhostAppearance,
-  PacmanFrame,
-} from "@/lib/types"
+import type { Direction, FruitType, GhostAppearance, PacmanFrame } from "@/lib/types"
 
 type SpriteSize = "arcade" | "hud"
 
@@ -68,11 +63,8 @@ export function PacmanSprite({
   readonly size?: SpriteSize
 }) {
   const isDying = frame.kind === "death"
-  const isFinalDeathFrame =
-    isDying && frame.step === PACMAN_DEATH_PATHS.length - 1
-  const path = isDying
-    ? PACMAN_DEATH_PATHS[frame.step]
-    : PACMAN_CHEW_PATHS[dir][frame.step]
+  const isFinalDeathFrame = isDying && frame.step === PACMAN_DEATH_PATHS.length - 1
+  const path = isDying ? PACMAN_DEATH_PATHS[frame.step] : PACMAN_CHEW_PATHS[dir][frame.step]
 
   return (
     <svg
@@ -80,10 +72,7 @@ export function PacmanSprite({
       viewBox="0 0 13 13"
       className={`${PACMAN_SIZE_CLASS[size]} pointer-events-none select-none`}
     >
-      <path
-        d={path}
-        fill={isFinalDeathFrame ? PACMAN_FINAL_DEATH_COLOR : PACMAN_COLOR}
-      />
+      <path d={path} fill={isFinalDeathFrame ? PACMAN_FINAL_DEATH_COLOR : PACMAN_COLOR} />
     </svg>
   )
 }
@@ -102,11 +91,7 @@ export function GhostSprite({
   readonly size?: SpriteSize
 }) {
   const isFrightened = state === "FRIGHTENED"
-  const bodyColor = isFrightened
-    ? isFlashing
-      ? GHOST_FLASH_COLOR
-      : GHOST_FRIGHTENED_COLOR
-    : color
+  const bodyColor = isFrightened ? (isFlashing ? GHOST_FLASH_COLOR : GHOST_FRIGHTENED_COLOR) : color
   const eyes = GHOST_EYE_PATHS[dir]
 
   return (
@@ -115,15 +100,11 @@ export function GhostSprite({
       viewBox="0 0 16 14"
       className={`${GHOST_SIZE_CLASS[size]} pointer-events-none select-none`}
     >
-      {state !== "EATEN" && (
-        <path d={GHOST_BODY_PATHS[tick % 2]} fill={bodyColor} />
-      )}
+      {state !== "EATEN" && <path d={GHOST_BODY_PATHS[tick % 2]} fill={bodyColor} />}
       {isFrightened ? (
         <path
           d={GHOST_FRIGHTENED_FACE_PATH}
-          fill={
-            isFlashing ? GHOST_FLASH_FACE_COLOR : GHOST_FRIGHTENED_FACE_COLOR
-          }
+          fill={isFlashing ? GHOST_FLASH_FACE_COLOR : GHOST_FRIGHTENED_FACE_COLOR}
         />
       ) : (
         <>
@@ -143,11 +124,7 @@ export function FruitSprite({
   readonly size?: SpriteSize
 }) {
   return (
-    <svg
-      {...DECORATIVE_SVG}
-      viewBox="0 0 12 12"
-      className={FRUIT_SIZE_CLASS[size]}
-    >
+    <svg {...DECORATIVE_SVG} viewBox="0 0 12 12" className={FRUIT_SIZE_CLASS[size]}>
       {FRUIT_PIXELS[fruit].map(([x, y, width, height, fill], i) => (
         <rect key={i} x={x} y={y} width={width} height={height} fill={fill} />
       ))}

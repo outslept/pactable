@@ -1,5 +1,5 @@
 export const PACMAN_SPRITE_FRAMES: Readonly<
-  Record<"closed" | "halfRight" | "openRight", readonly string[]>
+  Record<"closed" | "halfRight" | "openRight", ReadonlyArray<string>>
 > = {
   closed: [
     "....XXXXX....",
@@ -48,7 +48,7 @@ export const PACMAN_SPRITE_FRAMES: Readonly<
   ],
 }
 
-export const PACMAN_DEATH_FRAMES: readonly (readonly string[])[] = [
+export const PACMAN_DEATH_FRAMES: ReadonlyArray<ReadonlyArray<string>> = [
   [
     ".............",
     ".............",
@@ -126,7 +126,7 @@ export const PACMAN_DEATH_FRAMES: readonly (readonly string[])[] = [
   ],
 ]
 
-export const GHOST_BODY_FRAMES: readonly (readonly string[])[] = [
+export const GHOST_BODY_FRAMES: ReadonlyArray<ReadonlyArray<string>> = [
   [
     ".....XXXXXX.....",
     "...XXXXXXXXXX...",

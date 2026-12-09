@@ -1,11 +1,5 @@
 import { createLevelState, stepGameTick } from "./engine"
-import type {
-  Direction,
-  GameState,
-  GameStatus,
-  LevelNumber,
-  SoundEvent,
-} from "./types"
+import type { Direction, GameState, GameStatus, LevelNumber, SoundEvent } from "./types"
 
 export class PacmanStore {
   private state: GameState
@@ -25,7 +19,7 @@ export class PacmanStore {
     }
   }
 
-  advanceTick(): readonly SoundEvent[] {
+  advanceTick(): ReadonlyArray<SoundEvent> {
     const result = stepGameTick(this.state)
     this.commit(result.state)
     return result.sounds
@@ -33,13 +27,17 @@ export class PacmanStore {
 
   queueDirection(dir: Direction) {
     const { pacman } = this.state
-    if (pacman.nextDir === dir) return
+    if (pacman.nextDir === dir) {
+      return
+    }
     this.commit({ ...this.state, pacman: { ...pacman, nextDir: dir } })
   }
 
   pause() {
     const { status } = this.state
-    if (status !== "PLAYING" && status !== "READY") return
+    if (status !== "PLAYING" && status !== "READY") {
+      return
+    }
     this.pausedFrom = status
     this.commit({ ...this.state, status: "PAUSED" })
   }
@@ -65,12 +63,14 @@ export class PacmanStore {
       createLevelState(level, {
         score: this.state.score,
         highScore: this.state.highScore,
-      }),
+      })
     )
   }
 
   private commit(next: GameState) {
-    if (next === this.state) return
+    if (next === this.state) {
+      return
+    }
     this.state = next
     this.listeners.forEach((listener) => listener())
   }

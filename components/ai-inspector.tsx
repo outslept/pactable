@@ -1,23 +1,13 @@
 import { arcadeFont } from "@/app/fonts"
 import { useGameSelector } from "@/hooks/use-pacman-game"
 import { GHOST_META, LEVEL_SPECS, LEVELS } from "@/lib/constants"
-import {
-  getElroyStage,
-  getGhostAppearance,
-  isFrightFlashing,
-} from "@/lib/ghost-ai"
+import { getElroyStage, getGhostAppearance, isFrightFlashing } from "@/lib/ghost-ai"
 import { INITIAL_MAZE } from "@/lib/maze"
 import type { PacmanStore } from "@/lib/pacman-store"
 import { selectCurrentLevel, selectGameState } from "@/lib/selectors"
 import type { GameState, GhostMode, LevelNumber, LevelSpec } from "@/lib/types"
 import { CONTROL_BORDER, FOCUS_RING } from "./control-styles"
-import {
-  FruitSprite,
-  GhostSprite,
-  PausePlayIcon,
-  ResetIcon,
-  SoundIcon,
-} from "./sprites"
+import { FruitSprite, GhostSprite, PausePlayIcon, ResetIcon, SoundIcon } from "./sprites"
 
 /** 32px with a fine pointer, 44px with a touch pointer. */
 const ICON_BUTTON = `w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 border-2 flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`
@@ -26,11 +16,12 @@ const selectIsPaused = (game: GameState) => game.status === "PAUSED"
 const selectIsFrightened = (game: GameState) => game.frightenedTimer > 0
 const selectGlobalMode = (game: GameState) => game.globalMode
 const selectDotsLeft = (game: GameState) => game.dotsLeft
-const selectElroyStage = (game: GameState) =>
-  getElroyStage(game.dotsLeft, game.level)
+const selectElroyStage = (game: GameState) => getElroyStage(game.dotsLeft, game.level)
 
 function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
-  if (frightened) return "text-inky"
+  if (frightened) {
+    return "text-inky"
+  }
   return mode === "CHASE" ? "text-blinky" : "text-pac"
 }
 
@@ -54,9 +45,7 @@ function CabinetControls({
   return (
     <div className="flex items-center justify-between border-b-2 border-wall pb-2.5">
       <div className="flex flex-col gap-1">
-        <span className="text-pac text-title tracking-wider">
-          MADE BY OUTSLEPT
-        </span>
+        <span className="text-pac text-title tracking-wider">MADE BY OUTSLEPT</span>
         <a
           href="https://github.com/outslept"
           target="_blank"
@@ -75,9 +64,7 @@ function CabinetControls({
           aria-label="Pause"
           aria-pressed={isPaused}
           className={`${ICON_BUTTON} ${
-            isPaused
-              ? "border-go bg-go/15"
-              : `${CONTROL_BORDER} bg-black hover:border-pac`
+            isPaused ? "border-go bg-go/15" : `${CONTROL_BORDER} bg-black hover:border-pac`
           }`}
         >
           <PausePlayIcon paused={isPaused} />
@@ -147,16 +134,10 @@ function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
         <span className="text-peach text-caption">DIP LEVEL SELECT</span>
         <div className="flex items-center gap-1.5">
           <FruitSprite fruit={spec.fruit} size="hud" />
-          <span className="text-pinky text-caption">
-            {spec.fruitPoints}PTS
-          </span>
+          <span className="text-pinky text-caption">{spec.fruitPoints}PTS</span>
         </div>
       </div>
-      <div
-        role="group"
-        aria-label="Level select"
-        className="grid grid-cols-5 gap-1.5"
-      >
+      <div role="group" aria-label="Level select" className="grid grid-cols-5 gap-1.5">
         {LEVELS.map((lvl) => {
           const active = level === lvl
           return (
@@ -191,9 +172,7 @@ function WaveStatus({ store }: { readonly store: PacmanStore }) {
     <div className="grid grid-cols-2 gap-2">
       <div className="border border-wall/60 p-2 flex flex-col gap-1">
         <span className="text-micro text-peach">WAVE MODE</span>
-        <span
-          className={`text-title ${getWaveModeColor(isFrightened, mode)}`}
-        >
+        <span className={`text-title ${getWaveModeColor(isFrightened, mode)}`}>
           {isFrightened ? "FRIGHT" : mode}
         </span>
       </div>
