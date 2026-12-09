@@ -22,7 +22,7 @@ export const PacmanDataTable = React.memo(function PacmanDataTable({
       <tbody>
         {table.getRowModel().rows.map((row) => (
           <tr key={row.id}>
-            {row.getVisibleCells().map((cell) => (
+            {row.getAllCells().map((cell) => (
               <td key={cell.id} className="h-5 w-5 p-0 align-middle">
                 <table.FlexRender cell={cell} />
               </td>
