@@ -110,3 +110,8 @@ export type MazeRow = {
   readonly rowIndex: number
   readonly cells: readonly number[]
 }
+
+export interface TilePosition {
+  readonly r: number
+  readonly c: number
+}

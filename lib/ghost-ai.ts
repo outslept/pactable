@@ -1,69 +1,51 @@
-import { COLS, DIR_PRIORITY, DIRS, LEVEL_SPECS, ROWS } from "./constants"
+import {
+  CLYDE_SHYNESS_RADIUS_SQ,
+  COLS,
+  DIR_PRIORITY,
+  DIRS,
+  FRIGHT_FLASH_THRESHOLD,
+  FRIGHT_SKIP_PERIOD,
+  GHOST_HOUSE_BOUNDS,
+  GHOST_HOUSE_CENTER,
+  GHOST_HOUSE_EXIT,
+  GHOST_IDS,
+  GHOST_META,
+  LEVEL_SPECS,
+  NO_UPWARD_TURN_COLS,
+  NO_UPWARD_TURN_ROWS,
+  ROWS,
+  TILE,
+  TUNNEL_ROW,
+} from "./constants"
 import {
   type Direction,
   type Ghost,
   type GhostMode,
   type LevelNumber,
   type PacmanEntity,
+  type TilePosition,
 } from "./types"
 
 /**
  * Spawns the 4 ghosts at their arcade starting tiles with staggered release timers.
- * Blinky starts outside above the pen door (11, 13); Pinky, Inky, and Clyde start inside.
- * Initial `targetR`/`targetC` point to each ghost's fixed SCATTER corner outside the playable grid.
+ * Blinky starts outside above the pen door; Pinky, Inky, and Clyde start inside.
+ * Initial `targetR`/`targetC` point to each ghost's fixed SCATTER corner.
  */
 export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
-  const spec = LEVEL_SPECS[level]
-  return [
-    {
-      id: "blinky",
-      name: "Blinky",
-      color: "#ff0000",
-      r: 11,
-      c: 13,
-      dir: "LEFT",
-      targetR: -3,
-      targetC: 25,
+  const { releaseTicks } = LEVEL_SPECS[level]
+  return GHOST_IDS.map((id): Ghost => {
+    const { name, color, scatterTarget, spawn } = GHOST_META[id]
+    return {
+      id,
+      name,
+      color,
+      ...spawn,
+      targetR: scatterTarget.r,
+      targetC: scatterTarget.c,
       state: "NORMAL",
-      releaseTick: spec.releaseTicks.blinky,
-    },
-    {
-      id: "pinky",
-      name: "Pinky",
-      color: "#ffb8ff",
-      r: 14,
-      c: 13,
-      dir: "DOWN",
-      targetR: -3,
-      targetC: 2,
-      state: "NORMAL",
-      releaseTick: spec.releaseTicks.pinky,
-    },
-    {
-      id: "inky",
-      name: "Inky",
-      color: "#00ffff",
-      r: 14,
-      c: 11,
-      dir: "UP",
-      targetR: 31,
-      targetC: 27,
-      state: "NORMAL",
-      releaseTick: spec.releaseTicks.inky,
-    },
-    {
-      id: "clyde",
-      name: "Clyde",
-      color: "#ffb852",
-      r: 14,
-      c: 15,
-      dir: "UP",
-      targetR: 31,
-      targetC: 0,
-      state: "NORMAL",
-      releaseTick: spec.releaseTicks.clyde,
-    },
-  ]
+      releaseTick: releaseTicks[id],
+    }
+  })
 }
 
 export function getGlobalWaveMode(
@@ -76,7 +58,36 @@ export function getGlobalWaveMode(
 }
 
 export function isInsideGhostHouse(r: number, c: number): boolean {
-  return r >= 12 && r <= 15 && c >= 11 && c <= 16
+  const { top, bottom, left, right } = GHOST_HOUSE_BOUNDS
+  return r >= top && r <= bottom && c >= left && c <= right
+}
+
+/** Whether a frightened ghost is in the white half of its end-of-fright flash. */
+export function isFrightFlashing(frightenedTimer: number): boolean {
+  return (
+    frightenedTimer <= FRIGHT_FLASH_THRESHOLD && frightenedTimer % 2 === 0
+  )
+}
+
+function squaredDistance(a: TilePosition, b: TilePosition): number {
+  return (a.r - b.r) ** 2 + (a.c - b.c) ** 2
+}
+
+/**
+ * Tile `distance` steps ahead of Pac-Man. Facing UP also shifts the tile
+ * `distance` columns left, reproducing the arcade ROM overflow bug.
+ */
+function tileAheadOfPacman(
+  pacman: PacmanEntity,
+  distance: number
+): TilePosition {
+  if (pacman.dir === "UP") {
+    return { r: pacman.r - distance, c: pacman.c - distance }
+  }
+  return {
+    r: pacman.r + DIRS[pacman.dir].dr * distance,
+    c: pacman.c + DIRS[pacman.dir].dc * distance,
+  }
 }
 
 export function computeGhostTarget(
@@ -86,73 +97,37 @@ export function computeGhostTarget(
   globalMode: GhostMode,
   dotsLeft: number,
   level: LevelNumber
-): { readonly r: number; readonly c: number } {
-  if (ghost.state === "EATEN") {
-    return { r: 14, c: 13 }
-  }
+): TilePosition {
+  if (ghost.state === "EATEN") return GHOST_HOUSE_CENTER
+  if (isInsideGhostHouse(ghost.r, ghost.c)) return GHOST_HOUSE_EXIT
 
-  if (isInsideGhostHouse(ghost.r, ghost.c)) {
-    return { r: 11, c: 13 }
-  }
-
-  const elroyThreshold = LEVEL_SPECS[level].elroy1Dots
-  const isBlinkyAngry = ghost.id === "blinky" && dotsLeft <= elroyThreshold
-
+  // An "angry" Blinky ignores SCATTER and keeps chasing Pac-Man.
+  const isBlinkyAngry =
+    ghost.id === "blinky" && dotsLeft <= LEVEL_SPECS[level].elroy1Dots
   if (globalMode === "SCATTER" && !isBlinkyAngry) {
-    switch (ghost.id) {
-      case "blinky":
-        return { r: -3, c: 25 }
-      case "pinky":
-        return { r: -3, c: 2 }
-      case "inky":
-        return { r: 31, c: 27 }
-      case "clyde":
-        return { r: 31, c: 0 }
-    }
+    return GHOST_META[ghost.id].scatterTarget
   }
 
   switch (ghost.id) {
     // Blinky (Shadow): targets Pac-Man's exact tile.
     case "blinky":
       return { r: pacman.r, c: pacman.c }
-
     // Pinky (Speedy): ambushes 4 tiles ahead of Pac-Man.
-    // Reproduces the ROM hex-addition overflow bug: facing UP also offsets 4 tiles LEFT.
-    case "pinky": {
-      if (pacman.dir === "UP") {
-        return { r: pacman.r - 4, c: pacman.c - 4 }
-      }
-      return {
-        r: pacman.r + DIRS[pacman.dir].dr * 4,
-        c: pacman.c + DIRS[pacman.dir].dc * 4,
-      }
-    }
-
-    // Inky (Bashful): takes a pivot 2 tiles ahead of Pac-Man (with the same UP+LEFT bug)
-    // and doubles the vector from Blinky's position through that pivot.
+    case "pinky":
+      return tileAheadOfPacman(pacman, 4)
+    // Inky (Bashful): doubles the vector from Blinky through a pivot 2 tiles ahead of Pac-Man.
     case "inky": {
-      const pivotR =
-        pacman.dir === "UP"
-          ? pacman.r - 2
-          : pacman.r + DIRS[pacman.dir].dr * 2
-      const pivotC =
-        pacman.dir === "UP"
-          ? pacman.c - 2
-          : pacman.c + DIRS[pacman.dir].dc * 2
+      const pivot = tileAheadOfPacman(pacman, 2)
       return {
-        r: pivotR + (pivotR - blinky.r),
-        c: pivotC + (pivotC - blinky.c),
+        r: pivot.r + (pivot.r - blinky.r),
+        c: pivot.c + (pivot.c - blinky.c),
       }
     }
-
-    // Clyde (Pokey): chases Pac-Man when >= 8 tiles away (distSq >= 64),
-    // but retreats to his bottom-left scatter corner whenever he gets closer.
-    case "clyde": {
-      const distSq =
-        (ghost.r - pacman.r) * (ghost.r - pacman.r) +
-        (ghost.c - pacman.c) * (ghost.c - pacman.c)
-      return distSq >= 64 ? { r: pacman.r, c: pacman.c } : { r: 31, c: 0 }
-    }
+    // Clyde (Pokey): chases from far away, retreats to his scatter corner when close.
+    case "clyde":
+      return squaredDistance(ghost, pacman) >= CLYDE_SHYNESS_RADIUS_SQ
+        ? { r: pacman.r, c: pacman.c }
+        : GHOST_META.clyde.scatterTarget
   }
 }
 
@@ -169,12 +144,15 @@ export function stepGhost(
   if (tick < ghost.releaseTick) return ghost
 
   // Eyes reaching the center of the ghost house immediately revive and exit upward.
-  if (ghost.state === "EATEN" && ghost.r === 14 && ghost.c === 13) {
+  if (
+    ghost.state === "EATEN" &&
+    ghost.r === GHOST_HOUSE_CENTER.r &&
+    ghost.c === GHOST_HOUSE_CENTER.c
+  ) {
     return { ...ghost, state: "NORMAL", dir: "UP" }
   }
 
-  // Frightened ghosts move at 2/3 speed by skipping every 3rd tick.
-  if (ghost.state === "FRIGHTENED" && tick % 3 === 0) {
+  if (ghost.state === "FRIGHTENED" && tick % FRIGHT_SKIP_PERIOD === 0) {
     return ghost
   }
 
@@ -190,50 +168,48 @@ export function stepGhost(
 
   const validDirs = DIR_PRIORITY.filter((d) => {
     if (d === DIRS[ghost.dir].opposite) return false
-
     const nr = ghost.r + DIRS[d].dr
     const nc = ghost.c + DIRS[d].dc
-
-    if (nr === 14 && (nc < 0 || nc >= COLS)) return true // row 14 wrap-around tunnel
+    if (nr === TUNNEL_ROW && (nc < 0 || nc >= COLS)) return true
     if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return false
-
     const tile = board[nr][nc]
-    if (tile === 1 || tile === 9) return false
-
-    // Only ghosts exiting the pen or returning as eaten eyes may pass through the pen door/interior (4, 5).
-    if ((tile === 4 || tile === 5) && !inHouse && ghost.state !== "EATEN") {
-      return false
-    }
-
-    // NORMAL ghosts cannot turn UP at the 4 intersections above the pen and Pac-Man's spawn.
+    if (tile === TILE.WALL || tile === TILE.VOID) return false
+    // Only ghosts leaving the pen or returning as eyes may cross the door and interior.
     if (
-      ghost.state === "NORMAL" &&
-      d === "UP" &&
-      (ghost.r === 11 || ghost.r === 23) &&
-      (ghost.c === 12 || ghost.c === 15)
+      (tile === TILE.DOOR || tile === TILE.HOUSE) &&
+      !inHouse &&
+      ghost.state !== "EATEN"
     ) {
       return false
     }
-
+    if (
+      ghost.state === "NORMAL" &&
+      d === "UP" &&
+      NO_UPWARD_TURN_ROWS.includes(ghost.r) &&
+      NO_UPWARD_TURN_COLS.includes(ghost.c)
+    ) {
+      return false
+    }
     return true
   })
 
+  // A dead end forces a reversal.
   const candidates: readonly Direction[] =
     validDirs.length > 0 ? validDirs : [DIRS[ghost.dir].opposite]
 
   let chosenDir = candidates[0]
-
   if (ghost.state === "FRIGHTENED" && !inHouse) {
     chosenDir = candidates[Math.floor(Math.random() * candidates.length)]
   } else {
     let bestDist = Infinity
     for (const d of candidates) {
-      const nr = ghost.r + DIRS[d].dr
-      const nc = (ghost.c + DIRS[d].dc + COLS) % COLS
-      const distSq =
-        (nr - target.r) * (nr - target.r) + (nc - target.c) * (nc - target.c)
-      if (distSq < bestDist) {
-        bestDist = distSq
+      const next = {
+        r: ghost.r + DIRS[d].dr,
+        c: (ghost.c + DIRS[d].dc + COLS) % COLS,
+      }
+      const dist = squaredDistance(next, target)
+      if (dist < bestDist) {
+        bestDist = dist
         chosenDir = d
       }
     }

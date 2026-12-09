@@ -33,7 +33,7 @@ export function useCellPackedState(
   c: number
 ): number {
   const getSnapshot = React.useCallback(
-    () => packCellState(store.getState(), r, c, store.wallVersion),
+    () => packCellState(store.getState(), r, c),
     [store, r, c]
   )
   return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot)

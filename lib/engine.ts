@@ -2,20 +2,34 @@ import {
   COLS,
   DEATH_ANIM_TICKS,
   DIRS,
+  FRUIT_LIFETIME_TICKS,
+  FRUIT_POPUP_TICKS,
   FRUIT_SPAWN_COL,
+  FRUIT_SPAWN_DOTS,
   FRUIT_SPAWN_ROW,
+  GHOST_COMBO_SCORES,
   GHOST_FREEZE_TICKS,
+  GHOST_POPUP_TICKS,
+  INITIAL_BONUS_FRUIT,
+  INITIAL_LIVES,
+  INITIAL_PACMAN,
   LEVEL_CLEAR_TICKS,
   LEVEL_SPECS,
-  OG_MAZE_TEMPLATE,
+  MAX_LEVEL,
+  PACMAN_CHEW_FRAMES,
+  PACMAN_DEATH_FIRST_FRAME,
+  PACMAN_DEATH_FRAME_COUNT,
   READY_TICKS,
   ROWS,
+  TILE,
+  TUNNEL_ROW,
 } from "./constants"
 import {
   createInitialGhosts,
   getGlobalWaveMode,
   stepGhost,
 } from "./ghost-ai"
+import { INITIAL_MAZE } from "./maze"
 import {
   type Direction,
   type EngineStepResult,
@@ -26,23 +40,37 @@ import {
   type SoundEvent,
 } from "./types"
 
+type RoundState = Pick<
+  GameState,
+  | "pacman"
+  | "ghosts"
+  | "bonusFruit"
+  | "ghostPopup"
+  | "tick"
+  | "frightenedTimer"
+  | "ghostCombo"
+  | "globalMode"
+  | "status"
+  | "statusTimer"
+>
+
 /**
- * Parses the ASCII maze template into a 2D numeric grid and counts initial pellets
- * (2 = standard dot, 3 = energizer) so win conditions match the template automatically.
+ * State reset at the start of every round: a new level and a respawn after a lost life.
+ * The board, score, and dot counters are intentionally excluded.
  */
-function parseInitialBoard(): {
-  readonly board: readonly (readonly number[])[]
-  readonly totalDots: number
-} {
-  let totalDots = 0
-  const board = OG_MAZE_TEMPLATE.map((row) =>
-    row.split("").map((ch) => {
-      const val = Number(ch)
-      if (val === 2 || val === 3) totalDots++
-      return val
-    })
-  )
-  return { board, totalDots }
+function createRoundState(level: LevelNumber): RoundState {
+  return {
+    pacman: INITIAL_PACMAN,
+    ghosts: createInitialGhosts(level),
+    bonusFruit: INITIAL_BONUS_FRUIT,
+    ghostPopup: null,
+    tick: 0,
+    frightenedTimer: 0,
+    ghostCombo: 0,
+    globalMode: "SCATTER",
+    status: "READY",
+    statusTimer: READY_TICKS,
+  }
 }
 
 /**
@@ -53,44 +81,27 @@ export function createLevelState(
   level: LevelNumber,
   score = 0,
   highScore = 0,
-  lives = 3
+  lives = INITIAL_LIVES
 ): GameState {
-  const { board, totalDots } = parseInitialBoard()
+  const { board, totalDots } = INITIAL_MAZE
   return {
+    ...createRoundState(level),
     level,
     board,
-    pacman: { r: 23, c: 13, dir: "LEFT", nextDir: "LEFT", frame: 2 },
-    ghosts: createInitialGhosts(level),
-    bonusFruit: {
-      active: false,
-      timer: 0,
-      scorePopup: null,
-      popupTimer: 0,
-    },
-    ghostPopup: null,
     score,
     highScore,
     lives,
     dotsLeft: totalDots,
     dotsEaten: 0,
-    tick: 0,
-    frightenedTimer: 0,
-    ghostCombo: 0,
-    globalMode: "SCATTER",
-    statusTimer: READY_TICKS,
-    status: "READY",
   }
 }
 
-function toGhostScore(combo: number): GhostScoreValue {
-  const raw = 200 * Math.pow(2, Math.min(combo, 4) - 1)
-  if (raw === 400 || raw === 800 || raw === 1600) return raw
-  return 200
+/** Score for the n-th ghost eaten under one energizer; `combo` is 1-based. */
+function getGhostComboScore(combo: number): GhostScoreValue {
+  return GHOST_COMBO_SCORES[Math.min(combo, GHOST_COMBO_SCORES.length) - 1]
 }
 
-export function stepGameTick(
-  prev: GameState
-): EngineStepResult & { readonly didResetBoard?: boolean } {
+export function stepGameTick(prev: GameState): EngineStepResult {
   // 1. Pre-round "READY!" freeze before entities start moving.
   if (prev.status === "READY") {
     if (prev.statusTimer > 1) {
@@ -119,64 +130,46 @@ export function stepGameTick(
     }
   }
 
-  // 3. Death sequence: steps through Pac-Man's 5-frame collapse (frames 3..7),
+  // 3. Death sequence: steps through Pac-Man's collapse animation,
   // then either ends the game or respawns entities on the current board without resetting dots.
   if (prev.status === "DYING") {
     if (prev.statusTimer > 1) {
       const nextTimer = prev.statusTimer - 1
       const progress = DEATH_ANIM_TICKS - nextTimer
       const deathFrameIdx = Math.min(
-        4,
-        Math.floor((progress / DEATH_ANIM_TICKS) * 5)
+        PACMAN_DEATH_FRAME_COUNT - 1,
+        Math.floor((progress / DEATH_ANIM_TICKS) * PACMAN_DEATH_FRAME_COUNT)
       )
       return {
         state: {
           ...prev,
           statusTimer: nextTimer,
-          pacman: { ...prev.pacman, frame: 3 + deathFrameIdx },
+          pacman: {
+            ...prev.pacman,
+            frame: PACMAN_DEATH_FIRST_FRAME + deathFrameIdx,
+          },
         },
         sounds: [],
       }
     }
-
     const nextLives = prev.lives - 1
     if (nextLives <= 0) {
       return {
-        state: {
-          ...prev,
-          lives: 0,
-          status: "GAME_OVER",
-          statusTimer: 0,
-        },
+        state: { ...prev, lives: 0, status: "GAME_OVER", statusTimer: 0 },
         sounds: [],
       }
     }
-
     return {
       state: {
         ...prev,
-        pacman: { r: 23, c: 13, dir: "LEFT", nextDir: "LEFT", frame: 2 },
-        ghosts: createInitialGhosts(prev.level),
-        bonusFruit: {
-          active: false,
-          timer: 0,
-          scorePopup: null,
-          popupTimer: 0,
-        },
-        ghostPopup: null,
+        ...createRoundState(prev.level),
         lives: nextLives,
-        tick: 0,
-        frightenedTimer: 0,
-        ghostCombo: 0,
-        globalMode: "SCATTER",
-        status: "READY",
-        statusTimer: READY_TICKS,
       },
       sounds: [],
     }
   }
 
-  // 4. Level clear: flashes maze walls, then advances to next level.
+  // 4. Level clear: flashes maze walls, then advances to the next level.
   if (prev.status === "LEVEL_CLEAR") {
     if (prev.statusTimer > 1) {
       return {
@@ -184,17 +177,16 @@ export function stepGameTick(
         sounds: [],
       }
     }
-    if (prev.level < 5) {
-      const nextLvl = (prev.level + 1) as LevelNumber
+    if (prev.level < MAX_LEVEL) {
+      const nextLevel = (prev.level + 1) as LevelNumber
       return {
         state: createLevelState(
-          nextLvl,
+          nextLevel,
           prev.score,
           prev.highScore,
           prev.lives
         ),
         sounds: [{ type: "START_MELODY" }],
-        didResetBoard: true,
       }
     }
     return {
@@ -211,16 +203,10 @@ export function stepGameTick(
   const sounds: SoundEvent[] = []
   const spec = LEVEL_SPECS[prev.level]
   const nextTick = prev.tick + 1
-  let board = prev.board
 
-  let {
-    score,
-    highScore,
-    dotsLeft,
-    dotsEaten,
-    frightenedTimer,
-    ghostCombo,
-  } = prev
+  let board = prev.board
+  let { score, highScore, dotsLeft, dotsEaten, frightenedTimer, ghostCombo } =
+    prev
   let bonusFruit = prev.bonusFruit
   let ghostPopup: GhostPopupState | null = prev.ghostPopup
 
@@ -247,41 +233,46 @@ export function stepGameTick(
   const modeSwitched = nextMode !== prev.globalMode && frightenedTimer === 0
 
   // 5. Pac-Man movement with buffered input (`nextDir`):
-  // applies buffered turn as soon as the target corridor opens, otherwise continues straight.
-  // eslint-disable-next-line prefer-const
-  let { r: pacR, c: pacC, dir: pacDir, nextDir, frame } = prev.pacman
+  // applies the buffered turn as soon as the target corridor opens, otherwise continues straight.
+  const { nextDir } = prev.pacman
+  let { r: pacR, c: pacC, dir: pacDir, frame } = prev.pacman
 
   const canPacWalk = (d: Direction): boolean => {
     const nr = pacR + DIRS[d].dr
     const nc = pacC + DIRS[d].dc
-    if (nr === 14 && (nc < 0 || nc >= COLS)) return true // row 14 wrap-around tunnel
+    if (nr === TUNNEL_ROW && (nc < 0 || nc >= COLS)) return true
     if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return false
     const tile = board[nr][nc]
-    // 1 = wall, 4 = ghost house door, 5 = ghost house interior, 9 = out-of-bounds void
-    return tile !== 1 && tile !== 4 && tile !== 5 && tile !== 9
+    return (
+      tile !== TILE.WALL &&
+      tile !== TILE.DOOR &&
+      tile !== TILE.HOUSE &&
+      tile !== TILE.VOID
+    )
   }
 
   if (canPacWalk(nextDir)) pacDir = nextDir
   if (canPacWalk(pacDir)) {
     pacR += DIRS[pacDir].dr
     pacC = (pacC + DIRS[pacDir].dc + COLS) % COLS
-    frame = (frame + 1) % 3
+    frame = (frame + 1) % PACMAN_CHEW_FRAMES
   }
 
-  // 6. Pellet & energizer consumption.
+  // 6. Pellet and energizer consumption.
+  if (frightenedTimer > 0) frightenedTimer--
+
   let triggeredFrightened = false
   const steppedTile = board[pacR][pacC]
-
-  if (steppedTile === 2 || steppedTile === 3) {
+  if (steppedTile === TILE.DOT || steppedTile === TILE.ENERGIZER) {
     const nextBoard = [...board]
     const nextRow = [...board[pacR]]
-    nextRow[pacC] = 0
+    nextRow[pacC] = TILE.EMPTY
     nextBoard[pacR] = nextRow
     board = nextBoard
     dotsLeft--
     dotsEaten++
 
-    if (steppedTile === 2) {
+    if (steppedTile === TILE.DOT) {
       score += 10
       sounds.push({ type: "WAKA", phase: (dotsEaten & 1) as 0 | 1 })
     } else {
@@ -291,26 +282,19 @@ export function stepGameTick(
       triggeredFrightened = true
       sounds.push({ type: "EAT_ENERGIZER" })
     }
-  } else {
-    if (frightenedTimer > 0) frightenedTimer--
-    if (nextTick % 2 === 0) {
-      sounds.push({
-        type: "SIREN",
-        frightened: frightenedTimer > 0,
-        tick: nextTick,
-      })
-    }
+  } else if (nextTick % 2 === 0) {
+    sounds.push({
+      type: "SIREN",
+      frightened: frightenedTimer > 0,
+      tick: nextTick,
+    })
   }
 
-  if (
-    (dotsEaten === 70 || dotsEaten === 170) &&
-    dotsEaten !== prev.dotsEaten
-  ) {
+  if (FRUIT_SPAWN_DOTS.includes(dotsEaten) && dotsEaten !== prev.dotsEaten) {
     bonusFruit = {
+      ...INITIAL_BONUS_FRUIT,
       active: true,
-      timer: 58,
-      scorePopup: null,
-      popupTimer: 0,
+      timer: FRUIT_LIFETIME_TICKS,
     }
   }
 
@@ -321,10 +305,9 @@ export function stepGameTick(
   ) {
     score += spec.fruitPoints
     bonusFruit = {
-      active: false,
-      timer: 0,
+      ...INITIAL_BONUS_FRUIT,
       scorePopup: spec.fruitPoints,
-      popupTimer: 14,
+      popupTimer: FRUIT_POPUP_TICKS,
     }
     sounds.push({ type: "EAT_FRUIT" })
   }
@@ -355,6 +338,7 @@ export function stepGameTick(
   // Without both checks, Pac-Man and a ghost moving head-on would swap tiles and pass through each other.
   let pacCaught = false
   let ateGhostThisTick = false
+
   const prevBlinky =
     prev.ghosts.find((g) => g.id === "blinky") ?? prev.ghosts[0]
 
@@ -376,10 +360,15 @@ export function stepGameTick(
       if (state === "FRIGHTENED") {
         state = "EATEN"
         ghostCombo++
-        const pts = toGhostScore(ghostCombo)
+        const pts = getGhostComboScore(ghostCombo)
         score += pts
         if (score > highScore) highScore = score
-        ghostPopup = { r: pacR, c: pacC, points: pts, timer: 10 }
+        ghostPopup = {
+          r: pacR,
+          c: pacC,
+          points: pts,
+          timer: GHOST_POPUP_TICKS,
+        }
         ateGhostThisTick = true
       } else if (state === "NORMAL") {
         pacCaught = true
@@ -412,16 +401,20 @@ export function stepGameTick(
         if (finalState === "FRIGHTENED") {
           finalState = "EATEN"
           ghostCombo++
-          const pts = toGhostScore(ghostCombo)
+          const pts = getGhostComboScore(ghostCombo)
           score += pts
           if (score > highScore) highScore = score
-          ghostPopup = { r: pacR, c: pacC, points: pts, timer: 10 }
+          ghostPopup = {
+            r: pacR,
+            c: pacC,
+            points: pts,
+            timer: GHOST_POPUP_TICKS,
+          }
           ateGhostThisTick = true
         } else if (finalState === "NORMAL") {
           pacCaught = true
         }
       }
-
       return { ...moved, state: finalState }
     })
   }
@@ -435,7 +428,7 @@ export function stepGameTick(
       state: {
         ...prev,
         board,
-        pacman: { ...nextPacman, frame: 3 },
+        pacman: { ...nextPacman, frame: PACMAN_DEATH_FIRST_FRAME },
         ghosts,
         bonusFruit,
         ghostPopup: null,

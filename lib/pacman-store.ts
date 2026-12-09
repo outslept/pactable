@@ -1,3 +1,4 @@
+import { INITIAL_LIVES } from "./constants"
 import { createLevelState, stepGameTick } from "./engine"
 import type {
   Direction,
@@ -7,20 +8,13 @@ import type {
   SoundEvent,
 } from "./types"
 
-const INITIAL_LIVES = 3
-
 export class PacmanStore {
   private state: GameState
   private listeners = new Set<() => void>()
   private pausedFrom: GameStatus | null = null
-  private wallVer = 0
 
   constructor() {
     this.state = createLevelState(1, 0, 0, INITIAL_LIVES)
-  }
-
-  get wallVersion(): number {
-    return this.wallVer
   }
 
   getState = (): GameState => this.state
@@ -34,7 +28,6 @@ export class PacmanStore {
 
   advanceTick(): readonly SoundEvent[] {
     const result = stepGameTick(this.state)
-    if (result.didResetBoard) this.wallVer++
     this.commit(result.state)
     return result.sounds
   }
@@ -64,7 +57,6 @@ export class PacmanStore {
 
   restart() {
     this.pausedFrom = null
-    this.wallVer++
     this.commit(
       createLevelState(1, 0, this.state.highScore, INITIAL_LIVES)
     )
@@ -72,7 +64,6 @@ export class PacmanStore {
 
   selectLevel(level: LevelNumber) {
     this.pausedFrom = null
-    this.wallVer++
     this.commit(
       createLevelState(
         level,

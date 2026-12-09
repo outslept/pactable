@@ -1,5 +1,6 @@
-import { LEVEL_SPECS } from "../lib/constants"
-import { GameState, LevelNumber } from "../lib/types"
+import { INITIAL_MAZE } from "@/lib/maze"
+import { LEVEL_SPECS, LEVELS } from "../lib/constants"
+import { GameState, GhostMode, LevelNumber } from "../lib/types"
 import { arcadeFont } from "./arcade-hud"
 import {
   FruitSprite,
@@ -18,7 +19,10 @@ interface AiInspectorProps {
   readonly onToggleSound: () => void
 }
 
-const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4, 5]
+function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
+  if (frightened) return "text-[#00ffff]"
+  return mode === "CHASE" ? "text-[#ff0000]" : "text-[#ffff00]"
+}
 
 export function AiInspector({
   game,
@@ -129,7 +133,7 @@ export function AiInspector({
           <div>
             FRIGHT:{" "}
             <span className="text-[#00ffff]">
-              {Math.round(spec.frightenedTicks / 6)}S
+              {((spec.frightenedTicks * spec.tickMs) / 1000).toFixed(1)}S
             </span>
           </div>
           <div>
@@ -146,13 +150,10 @@ export function AiInspector({
         <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
           <span className="text-[8px] text-[#ffb8ae]">WAVE MODE</span>
           <span
-            className={`text-[11px] ${
-              game.frightenedTimer > 0
-                ? "text-[#00ffff]"
-                : game.globalMode === "CHASE"
-                ? "text-[#ff0000]"
-                : "text-[#ffff00]"
-            }`}
+            className={`text-[11px] ${getWaveModeColor(
+              game.frightenedTimer > 0,
+              game.globalMode
+            )}`}
           >
             {currentAiLabel}
           </span>
@@ -161,7 +162,7 @@ export function AiInspector({
         <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
           <span className="text-[8px] text-[#ffb8ae]">DOTS LEFT</span>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-white">{game.dotsLeft}/244</span>
+            <span className="text-[11px] text-white">{game.dotsLeft}/{INITIAL_MAZE.totalDots}</span>
             {isElroy && (
               <span className="text-[8px] text-[#ff0000] animate-pulse">
                 ELROY!
