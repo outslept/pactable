@@ -106,9 +106,8 @@ export interface EngineStepResult {
   readonly sounds: readonly SoundEvent[]
 }
 
-export type MazeRow = {
+export interface MazeRow {
   readonly rowIndex: number
-  readonly cells: readonly number[]
 }
 
 export interface TilePosition {

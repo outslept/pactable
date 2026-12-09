@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { usePacmanGame } from "@/hooks/use-pacman-game"
-import { COLS, ROWS } from "@/lib/constants"
+import { ROWS } from "@/lib/constants"
 import type { MazeRow } from "@/lib/types"
 
 import { AiInspector } from "./ai-inspector"
@@ -16,13 +16,9 @@ import { createPacmanColumns } from "./columns"
 import { PacmanDataTable } from "./data-table"
 import { GAME_SUMMARY_ID, GameAnnouncer, GameSummary } from "./game-a11y"
 
-const STATIC_MAZE_DATA: MazeRow[] = Array.from(
-  { length: ROWS },
-  (_, rowIndex) => ({
-    rowIndex,
-    cells: Array.from({ length: COLS }, () => 0),
-  })
-)
+const MAZE_ROWS: MazeRow[] = Array.from({ length: ROWS }, (_, rowIndex) => ({
+  rowIndex,
+}))
 
 export function PacmanGame() {
   const {
@@ -47,7 +43,7 @@ export function PacmanGame() {
             aria-label="Pac-Man maze"
             aria-describedby={GAME_SUMMARY_ID}
           >
-            <PacmanDataTable columns={columns} data={STATIC_MAZE_DATA} />
+            <PacmanDataTable columns={columns} data={MAZE_ROWS} />
           </div>
           <ArcadeStatusOverlay store={store} />
         </div>

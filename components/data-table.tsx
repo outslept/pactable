@@ -1,98 +1,35 @@
 "use client"
 
 import * as React from "react"
-import {
-  useTable,
-  type ColumnDef,
-  type ColumnVisibilityState,
-  type PaginationState,
-  type RowData,
-  type RowSelectionState,
-} from "@tanstack/react-table"
+import { useTable, type ColumnDef } from "@tanstack/react-table"
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { features, type PacmanTableFeatures } from "@/lib/data-table-features"
+import type { MazeRow } from "@/lib/types"
 
-import { ROWS } from "../lib/constants"
-import { features, type PacmanTableFeatures } from "../lib/data-table-features"
-
-interface PacmanDataTableProps<TData extends RowData> {
-  readonly columns: ColumnDef<PacmanTableFeatures, TData>[]
-  readonly data: TData[]
-  readonly showHeader?: boolean
+interface PacmanDataTableProps {
+  readonly columns: ColumnDef<PacmanTableFeatures, MazeRow>[]
+  readonly data: MazeRow[]
 }
 
-export const PacmanDataTable = React.memo(function PacmanDataTable<
-  TData extends RowData
->({ columns, data, showHeader = false }: PacmanDataTableProps<TData>) {
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<ColumnVisibilityState>({})
-  const [pagination, setPagination] = React.useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: ROWS,
-  })
-
-  const table = useTable({
-    features,
-    data,
-    columns,
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    onPaginationChange: setPagination,
-    state: {
-      columnVisibility,
-      rowSelection,
-      pagination,
-    },
-  })
+export const PacmanDataTable = React.memo(function PacmanDataTable({
+  columns,
+  data,
+}: PacmanDataTableProps) {
+  const table = useTable({ features, data, columns })
 
   return (
-    <Table className="w-auto border-collapse border-spacing-0 bg-black overflow-visible">
-      {showHeader && (
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow
-              key={headerGroup.id}
-              className="border-zinc-800 hover:bg-transparent"
-            >
-              {headerGroup.headers.map((header) => (
-                <TableHead key={header.id} className="p-0 h-5 text-center">
-                  {header.isPlaceholder ? null : (
-                    <table.FlexRender header={header} />
-                  )}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-      )}
-      <TableBody>
+    <table className="border-collapse bg-black">
+      <tbody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow
-            key={row.id}
-            data-state={row.getIsSelected() && "selected"}
-            className="border-0 hover:bg-transparent data-[state=selected]:bg-red-950/40"
-          >
+          <tr key={row.id}>
             {row.getVisibleCells().map((cell) => (
-              <TableCell
-                key={cell.id}
-                className="p-0 m-0 w-5 h-5 align-middle border-0 overflow-visible"
-              >
+              <td key={cell.id} className="h-5 w-5 p-0 align-middle">
                 <table.FlexRender cell={cell} />
-              </TableCell>
+              </td>
             ))}
-          </TableRow>
+          </tr>
         ))}
-      </TableBody>
-    </Table>
+      </tbody>
+    </table>
   )
-}) as <TData extends RowData>(
-  props: PacmanDataTableProps<TData>
-) => React.ReactElement
+})

@@ -1,16 +1,5 @@
-import {
-  columnVisibilityFeature,
-  createPaginatedRowModel,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  tableFeatures,
-} from "@tanstack/react-table"
+import { tableFeatures } from "@tanstack/react-table"
 
-export const features = tableFeatures({
-  columnVisibilityFeature,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  paginatedRowModel: createPaginatedRowModel(),
-})
+export const features = tableFeatures({})
 
 export type PacmanTableFeatures = typeof features
