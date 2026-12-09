@@ -9,9 +9,9 @@ import {
   selectScore,
   selectStatus,
 } from "@/lib/selectors"
+import type { PacmanFrame } from "@/lib/types"
 
 import { FruitSprite, PacmanSprite } from "./sprites"
-import { PacmanFrame } from "@/lib/types"
 
 /** Life counter icon: the half-open chew frame, as on the arcade cabinet. */
 const LIFE_ICON_FRAME: PacmanFrame = { kind: "chew", step: 1 }
@@ -27,7 +27,7 @@ export function ArcadeTopHud({ store }: HudProps) {
 
   return (
     <div
-      className={`${arcadeFont.className} w-full max-w-140 grid grid-cols-3 text-white text-sm tracking-wider mb-1.5 leading-tight`}
+      className={`${arcadeFont.className} w-full grid grid-cols-3 text-white text-sm tracking-wider mb-1.5 leading-tight`}
     >
       <div className="flex flex-col items-center">
         <span className="text-body text-peach">1UP (L{level})</span>
@@ -47,7 +47,7 @@ export function ArcadeBottomHud({ store }: HudProps) {
   const levelProgression = LEVELS.filter((lvl) => lvl <= level)
 
   return (
-    <div className="w-full max-w-140 flex items-center justify-between px-3 mt-1.5 h-6">
+    <div className="w-full flex items-center justify-between px-3 mt-1.5 h-6">
       <div className="flex items-center gap-2">
         {Array.from({ length: Math.max(0, lives - 1) }).map((_, i) => (
           <PacmanSprite key={i} dir="LEFT" frame={LIFE_ICON_FRAME} size="hud" />
@@ -101,9 +101,7 @@ export function ArcadeStatusOverlay({ store }: HudProps) {
     >
       <div className="bg-black/95 border-2 border-wall px-4 py-2.5 text-center shadow-glow">
         {status === "WON" && (
-          <span className="text-pac text-xs">
-            ALL {MAX_LEVEL} LEVELS CLEAR!
-          </span>
+          <span className="text-pac text-xs">ALL {MAX_LEVEL} LEVELS CLEAR!</span>
         )}
         {status === "PAUSED" && (
           <span className="text-pac text-xs">LEVEL {level} PAUSED</span>

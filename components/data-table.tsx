@@ -23,7 +23,8 @@ export const PacmanDataTable = React.memo(function PacmanDataTable({
         {table.getRowModel().rows.map((row) => (
           <tr key={row.id}>
             {row.getAllCells().map((cell) => (
-              <td key={cell.id} className="h-5 w-5 p-0 align-middle">
+              // One maze cell is 1em; `.maze` sets the font size.
+              <td key={cell.id} className="size-[1em] p-0 align-middle">
                 <table.FlexRender cell={cell} />
               </td>
             ))}

@@ -291,7 +291,7 @@ export function AiInspector({
   return (
     <aside
       aria-label="Game controls and AI inspector"
-      className={`${arcadeFont.className} w-full max-w-140 lg:w-97.5 bg-black border-2 border-wall p-3 flex flex-col gap-3 text-body text-white shadow-cabinet`}
+      className={`${arcadeFont.className} w-full max-w-140 lg:w-97.5 lg:max-h-full lg:overflow-y-auto bg-black border-2 border-wall p-3 flex flex-col gap-3 text-body text-white shadow-cabinet`}
     >
       <CabinetControls
         store={store}

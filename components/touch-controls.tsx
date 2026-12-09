@@ -1,4 +1,5 @@
 import type { Direction } from "@/lib/types"
+
 import { CONTROL_BORDER, FOCUS_RING } from "./control-styles"
 
 interface DPadButton {
@@ -61,7 +62,7 @@ export function TouchControls({ onDirection }: TouchControlsProps) {
     <div
       role="group"
       aria-label="Direction controls"
-      className="hidden pointer-coarse:grid grid-cols-3 gap-1 pt-3"
+      className="hidden pointer-coarse:grid grid-cols-3 gap-1 pt-3 touch-landscape:pt-0"
     >
       {DPAD_BUTTONS.map(({ direction, label, placement, rotation }) => (
         <button

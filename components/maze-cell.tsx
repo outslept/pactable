@@ -1,18 +1,25 @@
 "use client"
+
 import * as React from "react"
+
 import { useCellPackedState } from "@/hooks/use-pacman-game"
 import { unpackCellState } from "@/lib/cell-packing"
 import { COLS, ROWS, TILE } from "@/lib/constants"
 import { INITIAL_MAZE } from "@/lib/maze"
 import type { PacmanStore } from "@/lib/pacman-store"
+
 import { FruitSprite, GhostSprite, PacmanSprite } from "./sprites"
-const WALL_INSET = 5
-const WALL_BORDER = 2
-const WALL_RADIUS = "5px"
-const CORNER_SIZE = WALL_INSET + WALL_BORDER
-const CORNER_RADIUS = "4px"
+
+// Lengths are in em: one maze cell is 1em, so walls scale with the cell.
+const WALL_INSET = "0.25em"
+const WALL_BORDER = "0.1em"
+const WALL_RADIUS = "0.25em"
+const CORNER_SIZE = `calc(${WALL_INSET} + ${WALL_BORDER})`
+const CORNER_RADIUS = "0.2em"
+
 type VerticalSide = "top" | "bottom"
 type HorizontalSide = "left" | "right"
+
 interface ConcaveCorner {
   readonly id: string
   readonly vertical: VerticalSide
@@ -23,6 +30,7 @@ interface ConcaveCorner {
   /** Anchors the corner to its cell edge and draws the two inner borders. */
   readonly style: (border: string) => React.CSSProperties
 }
+
 /**
  * A concave corner fills the notch where two wall edges meet at a cell whose
  * diagonal neighbour is open. Its borders face the open diagonal.
@@ -85,6 +93,7 @@ const CONCAVE_CORNERS: readonly ConcaveCorner[] = [
     }),
   },
 ]
+
 /** Wall color comes from the `--maze-wall` CSS variable, which `[data-wall-flash]` overrides. */
 function WallTile({
   board,
@@ -100,13 +109,16 @@ function WallTile({
     const tile = board[nr][nc]
     return tile === TILE.WALL || tile === TILE.DOOR || tile === TILE.VOID
   }
+
   const open = {
     top: r === 0 || !isSolid(r - 1, c),
     bottom: r === ROWS - 1 || !isSolid(r + 1, c),
     left: c === 0 || !isSolid(r, c - 1),
     right: c === COLS - 1 || !isSolid(r, c + 1),
   }
-  const border = `${WALL_BORDER}px solid var(--maze-wall)`
+
+  const border = `${WALL_BORDER} solid var(--maze-wall)`
+
   const mainBoxStyle: React.CSSProperties = {
     position: "absolute",
     top: open.top ? WALL_INSET : 0,
@@ -123,6 +135,7 @@ function WallTile({
     borderBottomRightRadius:
       open.bottom && open.right ? WALL_RADIUS : undefined,
   }
+
   return (
     <>
       <div style={mainBoxStyle} className="pointer-events-none" />
@@ -130,6 +143,7 @@ function WallTile({
         const hasCorner =
           !open[vertical] && !open[horizontal] && !isSolid(r + dr, c + dc)
         if (!hasCorner) return null
+
         return (
           <div
             key={id}
@@ -146,6 +160,7 @@ function WallTile({
     </>
   )
 }
+
 export const PacmanCell = React.memo(function PacmanCell({
   store,
   r,
@@ -168,21 +183,22 @@ export const PacmanCell = React.memo(function PacmanCell({
     scorePopup,
     isGhostPopup,
   } = unpackCellState(packed)
+
   return (
     <div
       data-wall-flash={wallFlash || undefined}
-      className="relative w-5 h-5 bg-black flex items-center justify-center overflow-visible select-none"
+      className="relative size-[1em] bg-black flex items-center justify-center overflow-visible select-none"
     >
       {tile === TILE.WALL && (
         <WallTile board={INITIAL_MAZE.board} r={r} c={c} />
       )}
       {tile === TILE.DOOR && (
-        <div className="w-full h-1 bg-pinky self-center" />
+        <div className="w-full h-[0.2em] bg-pinky self-center" />
       )}
-      {tile === TILE.DOT && <div className="size-1.25 bg-peach" />}
+      {tile === TILE.DOT && <div className="size-[0.25em] bg-peach" />}
       {tile === TILE.ENERGIZER && (
         <div
-          className={`w-3.5 h-3.5 rounded-full bg-peach ${
+          className={`size-[0.7em] rounded-full bg-peach ${
             energizerBlink ? "opacity-20 motion-reduce:opacity-100" : "opacity-100"
           }`}
         />
@@ -194,7 +210,8 @@ export const PacmanCell = React.memo(function PacmanCell({
       )}
       {scorePopup !== null && (
         <span
-          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-title font-extrabold font-mono whitespace-nowrap pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
+          // Scales with the cell but never drops below a legible 9px.
+          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-[length:max(0.55em,9px)] font-extrabold font-mono whitespace-nowrap pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
             isGhostPopup ? "text-inky" : "text-pinky"
           }`}
         >
