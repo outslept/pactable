@@ -10,10 +10,14 @@
   --color-blinky-soft: #ff8080; /* hover state of the muted sound button */
   --color-pinky: #ffb8ff; /* fruit points, door, popups */
   --color-inky: #00ffff; /* frightened state, links, ghost score popups */
+  --color-clyde: #ffb852; /* Clyde, orange ghost and last Pac-Man death frame */
   --color-peach: #ffb8ae; /* pellets and panel labels */
   --color-wall: #2121ff; /* maze walls and panel borders */
   --color-control: #5050ff; /* lighter wall blue: control borders reach 3:1 on black */
   --color-go: #00ff00; /* paused / ready state */
+  --color-stem: #de9751; /* fruit stems */
+  --color-mute: #71717a; /* muted sound icon */
+  --color-white: #ffffff; /* frightened flash, ghost eyes, fruit highlights */
 
   /* Pixel-font sizes, in rem so they follow the browser font setting. */
   --text-micro: 0.5rem; /* 8px */

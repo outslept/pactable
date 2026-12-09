@@ -1,13 +1,14 @@
+import { COLOR } from "./palette"
 import type { FruitType } from "./types"
 
 /** `[x, y, width, height, fill]` in a 12x12 viewBox, painted in array order. */
 export type FruitRect = readonly [number, number, number, number, string]
 
-const WHITE = "#ffffff"
-const RED = "#ff0000"
-const GREEN = "#00ff00"
-const BROWN = "#de9751"
-const ORANGE = "#ffb852"
+const WHITE = COLOR.white
+const RED = COLOR.blinky
+const GREEN = COLOR.go
+const BROWN = COLOR.stem
+const ORANGE = COLOR.clyde
 
 export const FRUIT_PIXELS: Readonly<Record<FruitType, readonly FruitRect[]>> = {
   cherry: [

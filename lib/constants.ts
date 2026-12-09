@@ -1,3 +1,4 @@
+import { COLOR } from "./palette"
 import {
   type BonusFruitState,
   type Direction,
@@ -8,14 +9,18 @@ import {
   type PacmanEntity,
   type TilePosition,
 } from "./types"
+
 export const ROWS = 31
 export const COLS = 28
+
 export const FRUIT_SPAWN_ROW = 17
 export const FRUIT_SPAWN_COL = 13
+
 export const READY_TICKS = 14
 export const GHOST_FREEZE_TICKS = 5
 export const DEATH_ANIM_TICKS = 10
 export const LEVEL_CLEAR_TICKS = 12
+
 export const LEVEL_SPECS: Readonly<Record<LevelNumber, LevelSpec>> = {
   1: {
     level: 1,
@@ -94,6 +99,7 @@ export const LEVEL_SPECS: Readonly<Record<LevelNumber, LevelSpec>> = {
     ],
   },
 }
+
 export const OG_MAZE_TEMPLATE: readonly string[] = [
   "1111111111111111111111111111",
   "1222222222222112222222222221",
@@ -127,7 +133,9 @@ export const OG_MAZE_TEMPLATE: readonly string[] = [
   "1222222222222222222222222221",
   "1111111111111111111111111111",
 ]
+
 export const DIR_PRIORITY: readonly Direction[] = ["UP", "LEFT", "DOWN", "RIGHT"]
+
 export const DIRS: Readonly<
   Record<Direction, { readonly dr: number; readonly dc: number; readonly opposite: Direction }>
 > = {
@@ -136,6 +144,7 @@ export const DIRS: Readonly<
   DOWN: { dr: 1, dc: 0, opposite: "UP" },
   RIGHT: { dr: 0, dc: 1, opposite: "LEFT" },
 }
+
 /** Maze tile codes used by `OG_MAZE_TEMPLATE` and `GameState.board`. */
 export const TILE = {
   EMPTY: 0,
@@ -146,11 +155,14 @@ export const TILE = {
   HOUSE: 5,
   VOID: 9,
 } as const
+
 export const INITIAL_LIVES = 3
 export const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4, 5]
 export const MAX_LEVEL = 5 satisfies LevelNumber
+
 /** Row of the wrap-around tunnel; the only row where entities may leave the grid horizontally. */
 export const TUNNEL_ROW = 14
+
 export const INITIAL_PACMAN: PacmanEntity = {
   r: 23,
   c: 13,
@@ -158,68 +170,82 @@ export const INITIAL_PACMAN: PacmanEntity = {
   nextDir: "LEFT",
   frame: 2,
 }
+
 export const INITIAL_BONUS_FRUIT: BonusFruitState = {
   active: false,
   timer: 0,
   scorePopup: null,
   popupTimer: 0,
 }
+
 /** Pac-Man sprite frames: 0..2 is the chew cycle, 3..7 is the death animation. */
 export const PACMAN_CHEW_FRAMES = 3
 export const PACMAN_DEATH_FIRST_FRAME = 3
 export const PACMAN_DEATH_FRAME_COUNT = 5
+
 /** Cumulative dots eaten at which the bonus fruit appears. */
 export const FRUIT_SPAWN_DOTS: readonly number[] = [70, 170]
 export const FRUIT_LIFETIME_TICKS = 58
 export const FRUIT_POPUP_TICKS = 14
-export const GHOST_POPUP_TICKS = 10
+
 /** Points for the 1st..4th ghost eaten under a single energizer. */
 export const GHOST_COMBO_SCORES = [200, 400, 800, 1600] as const satisfies readonly GhostScoreValue[]
+
 /** Frightened ghosts flash white on even ticks once the timer drops to this value. */
 export const FRIGHT_FLASH_THRESHOLD = 10
+
 /** Frightened ghosts skip every Nth tick, which yields 2/3 of normal speed. */
 export const FRIGHT_SKIP_PERIOD = 3
+
 /** Clyde retreats to his scatter corner when closer to Pac-Man than 8 tiles (squared). */
 export const CLYDE_SHYNESS_RADIUS_SQ = 8 * 8
+
 export const GHOST_HOUSE_BOUNDS = { top: 12, bottom: 15, left: 11, right: 16 } as const
+
 /** Tile eaten ghosts return to; reaching it revives the ghost. */
 export const GHOST_HOUSE_CENTER: TilePosition = { r: 14, c: 13 }
+
 /** Tile above the pen door that ghosts leaving the house head for. */
 export const GHOST_HOUSE_EXIT: TilePosition = { r: 11, c: 13 }
+
 /** NORMAL ghosts may not turn UP on these rows at these columns (arcade intersection rule). */
 export const NO_UPWARD_TURN_ROWS: readonly number[] = [11, 23]
 export const NO_UPWARD_TURN_COLS: readonly number[] = [12, 15]
+
 interface GhostMeta {
   readonly name: string
+  /** CSS color value, a `var(--color-*)` reference so sprites follow the theme. */
   readonly color: string
   /** Fixed SCATTER target; it lies outside the playable grid, as in the arcade. */
   readonly scatterTarget: TilePosition
   readonly spawn: TilePosition & { readonly dir: Direction }
 }
+
 /** Single source of truth for per-ghost constants. The order of `GHOST_IDS` defines packed ghost codes. */
 export const GHOST_IDS: readonly GhostId[] = ["blinky", "pinky", "inky", "clyde"]
+
 export const GHOST_META: Readonly<Record<GhostId, GhostMeta>> = {
   blinky: {
     name: "Blinky",
-    color: "#ff0000",
+    color: COLOR.blinky,
     scatterTarget: { r: -3, c: 25 },
     spawn: { r: 11, c: 13, dir: "LEFT" },
   },
   pinky: {
     name: "Pinky",
-    color: "#ffb8ff",
+    color: COLOR.pinky,
     scatterTarget: { r: -3, c: 2 },
     spawn: { r: 14, c: 13, dir: "DOWN" },
   },
   inky: {
     name: "Inky",
-    color: "#00ffff",
+    color: COLOR.inky,
     scatterTarget: { r: 31, c: 27 },
     spawn: { r: 14, c: 11, dir: "UP" },
   },
   clyde: {
     name: "Clyde",
-    color: "#ffb852",
+    color: COLOR.clyde,
     scatterTarget: { r: 31, c: 0 },
     spawn: { r: 14, c: 15, dir: "UP" },
   },
