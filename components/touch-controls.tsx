@@ -35,13 +35,13 @@ const DPAD_BUTTONS: readonly DPadButton[] = [
   },
 ]
 
-const DPAD_BUTTON_CLASS = `size-14 flex items-center justify-center border-2 bg-black touch-none cursor-pointer transition-colors active:border-[#ffff00] active:bg-[#ffff00]/20 ${CONTROL_BORDER} ${FOCUS_RING}`
+const DPAD_BUTTON_CLASS = `size-14 flex items-center justify-center border-2 bg-black touch-none cursor-pointer transition-colors active:border-pac active:bg-pac/20 ${CONTROL_BORDER} ${FOCUS_RING}`
 
 function ArrowIcon({ rotation }: { readonly rotation: string }) {
   return (
     <svg
       viewBox="0 0 8 8"
-      className={`size-6 fill-[#ffff00] ${rotation}`}
+      className={`size-6 fill-pac ${rotation}`}
       shapeRendering="crispEdges"
       aria-hidden="true"
       focusable="false"

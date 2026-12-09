@@ -177,12 +177,12 @@ export const PacmanCell = React.memo(function PacmanCell({
         <WallTile board={INITIAL_MAZE.board} r={r} c={c} />
       )}
       {tile === TILE.DOOR && (
-        <div className="w-full h-1 bg-[#ffb8ff] self-center" />
+        <div className="w-full h-1 bg-pinky self-center" />
       )}
-      {tile === TILE.DOT && <div className="size-1.25 bg-[#ffb8ae]" />}
+      {tile === TILE.DOT && <div className="size-1.25 bg-peach" />}
       {tile === TILE.ENERGIZER && (
         <div
-          className={`w-3.5 h-3.5 rounded-full bg-[#ffb8ae] ${
+          className={`w-3.5 h-3.5 rounded-full bg-peach ${
             energizerBlink ? "opacity-20 motion-reduce:opacity-100" : "opacity-100"
           }`}
         />
@@ -194,8 +194,8 @@ export const PacmanCell = React.memo(function PacmanCell({
       )}
       {scorePopup !== null && (
         <span
-          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-[11px] font-extrabold font-mono whitespace-nowrap pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
-            isGhostPopup ? "text-[#00ffff]" : "text-[#ffb8ff]"
+          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-title font-extrabold font-mono whitespace-nowrap pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
+            isGhostPopup ? "text-inky" : "text-pinky"
           }`}
         >
           {scorePopup}

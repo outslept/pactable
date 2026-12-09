@@ -30,8 +30,8 @@ const selectElroyStage = (game: GameState) =>
   getElroyStage(game.dotsLeft, game.level)
 
 function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
-  if (frightened) return "text-[#00ffff]"
-  return mode === "CHASE" ? "text-[#ff0000]" : "text-[#ffff00]"
+  if (frightened) return "text-inky"
+  return mode === "CHASE" ? "text-blinky" : "text-pac"
 }
 
 interface CabinetControlsProps {
@@ -52,16 +52,16 @@ function CabinetControls({
   const isPaused = useGameSelector(store, selectIsPaused)
 
   return (
-    <div className="flex items-center justify-between border-b-2 border-[#2121ff] pb-2.5">
+    <div className="flex items-center justify-between border-b-2 border-wall pb-2.5">
       <div className="flex flex-col gap-1">
-        <span className="text-[#ffff00] text-[11px] tracking-wider">
+        <span className="text-pac text-title tracking-wider">
           MADE BY OUTSLEPT
         </span>
         <a
           href="https://github.com/outslept"
           target="_blank"
           rel="noopener noreferrer"
-          className={`text-[#00ffff] hover:text-[#ffb8ff] text-[8px] tracking-wide underline underline-offset-2 transition-colors ${FOCUS_RING}`}
+          className={`text-inky hover:text-pinky text-micro tracking-wide underline underline-offset-2 transition-colors ${FOCUS_RING}`}
         >
           GITHUB.COM/OUTSLEPT <span aria-hidden="true">&rarr;</span>
           <span className="sr-only"> (opens in a new tab)</span>
@@ -76,8 +76,8 @@ function CabinetControls({
           aria-pressed={isPaused}
           className={`${ICON_BUTTON} ${
             isPaused
-              ? "border-[#00ff00] bg-[#00ff00]/15"
-              : `${CONTROL_BORDER} bg-black hover:border-[#ffff00]`
+              ? "border-go bg-go/15"
+              : `${CONTROL_BORDER} bg-black hover:border-pac`
           }`}
         >
           <PausePlayIcon paused={isPaused} />
@@ -87,7 +87,7 @@ function CabinetControls({
           onClick={onRestart}
           title="Reset game"
           aria-label="Reset game"
-          className={`${ICON_BUTTON} ${CONTROL_BORDER} bg-black hover:border-[#ff0000]`}
+          className={`${ICON_BUTTON} ${CONTROL_BORDER} bg-black hover:border-blinky`}
         >
           <ResetIcon />
         </button>
@@ -99,8 +99,8 @@ function CabinetControls({
           aria-pressed={soundEnabled}
           className={`${ICON_BUTTON} bg-black ${
             soundEnabled
-              ? `${CONTROL_BORDER} hover:border-[#ffb8ff]`
-              : "border-[#ff0000] hover:border-[#ff8080]"
+              ? `${CONTROL_BORDER} hover:border-pinky`
+              : "border-blinky hover:border-blinky-soft"
           }`}
         >
           <SoundIcon enabled={soundEnabled} />
@@ -112,21 +112,21 @@ function CabinetControls({
 
 function LevelSpecStats({ spec }: { readonly spec: LevelSpec }) {
   return (
-    <div className="grid grid-cols-3 gap-1 pt-1 text-[8px] text-zinc-300 border-t border-zinc-900">
+    <div className="grid grid-cols-3 gap-1 pt-1 text-micro text-zinc-300 border-t border-zinc-900">
       <div>
         FRIGHT:{" "}
-        <span className="text-[#00ffff]">
+        <span className="text-inky">
           {((spec.frightenedTicks * spec.tickMs) / 1000).toFixed(1)}S
         </span>
       </div>
       <div>
         ELROY:{" "}
-        <span className="text-[#ff0000]">
+        <span className="text-blinky">
           &le;{spec.elroy1Dots}/{spec.elroy2Dots}
         </span>
       </div>
       <div>
-        TICK: <span className="text-[#ffff00]">{spec.tickMs}MS</span>
+        TICK: <span className="text-pac">{spec.tickMs}MS</span>
       </div>
     </div>
   )
@@ -142,12 +142,12 @@ function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
   const spec = LEVEL_SPECS[level]
 
   return (
-    <div className="flex flex-col gap-2 border border-[#2121ff]/60 p-2 bg-black">
+    <div className="flex flex-col gap-2 border border-wall/60 p-2 bg-black">
       <div className="flex items-center justify-between">
-        <span className="text-[#ffb8ae] text-[9px]">DIP LEVEL SELECT</span>
+        <span className="text-peach text-caption">DIP LEVEL SELECT</span>
         <div className="flex items-center gap-1.5">
           <FruitSprite fruit={spec.fruit} size="hud" />
-          <span className="text-[#ffb8ff] text-[9px]">
+          <span className="text-pinky text-caption">
             {spec.fruitPoints}PTS
           </span>
         </div>
@@ -165,10 +165,10 @@ function LevelSelect({ store, onSelectLevel }: LevelSelectProps) {
               type="button"
               onClick={() => onSelectLevel(lvl)}
               aria-pressed={active}
-              className={`py-1.5 pointer-coarse:min-h-11 border text-[9px] transition-colors cursor-pointer ${FOCUS_RING} ${
+              className={`py-1.5 pointer-coarse:min-h-11 border text-caption transition-colors cursor-pointer ${FOCUS_RING} ${
                 active
-                  ? "border-[#ffff00] bg-[#ffff00] text-black"
-                  : `${CONTROL_BORDER} bg-black text-white hover:border-[#00ffff] hover:text-[#00ffff]`
+                  ? "border-pac bg-pac text-black"
+                  : `${CONTROL_BORDER} bg-black text-white hover:border-inky hover:text-inky`
               }`}
             >
               L{lvl}
@@ -189,22 +189,22 @@ function WaveStatus({ store }: { readonly store: PacmanStore }) {
 
   return (
     <div className="grid grid-cols-2 gap-2">
-      <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
-        <span className="text-[8px] text-[#ffb8ae]">WAVE MODE</span>
+      <div className="border border-wall/60 p-2 flex flex-col gap-1">
+        <span className="text-micro text-peach">WAVE MODE</span>
         <span
-          className={`text-[11px] ${getWaveModeColor(isFrightened, mode)}`}
+          className={`text-title ${getWaveModeColor(isFrightened, mode)}`}
         >
           {isFrightened ? "FRIGHT" : mode}
         </span>
       </div>
-      <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
-        <span className="text-[8px] text-[#ffb8ae]">DOTS LEFT</span>
+      <div className="border border-wall/60 p-2 flex flex-col gap-1">
+        <span className="text-micro text-peach">DOTS LEFT</span>
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-white">
+          <span className="text-title text-white">
             {dotsLeft}/{INITIAL_MAZE.totalDots}
           </span>
           {elroyStage > 0 && (
-            <span className="text-[8px] text-[#ff0000] animate-pulse motion-reduce:animate-none">
+            <span className="text-micro text-blinky animate-pulse motion-reduce:animate-none">
               ELROY {elroyStage}!
             </span>
           )}
@@ -221,7 +221,7 @@ function GhostVectors({ store }: { readonly store: PacmanStore }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between text-[8px] text-[#ffb8ae]">
+      <div className="flex items-center justify-between text-micro text-peach">
         <span>GHOST TARGET VECTORS</span>
         <span>
           PAC:({game.pacman.r},{game.pacman.c})
@@ -233,7 +233,7 @@ function GhostVectors({ store }: { readonly store: PacmanStore }) {
           return (
             <div
               key={ghost.id}
-              className="border border-[#2121ff]/70 p-2 bg-black flex items-center gap-2"
+              className="border border-wall/70 p-2 bg-black flex items-center gap-2"
             >
               <GhostSprite
                 ghost={getGhostAppearance(ghost)}
@@ -242,13 +242,13 @@ function GhostVectors({ store }: { readonly store: PacmanStore }) {
                 size="hud"
               />
               <div className="flex flex-col gap-0.5 min-w-0">
-                <span style={{ color }} className="text-[9px] truncate">
+                <span style={{ color }} className="text-caption truncate">
                   {name.toUpperCase()}
                 </span>
-                <span className="text-[8px] text-zinc-400">
+                <span className="text-micro text-zinc-400">
                   POS:{ghost.r},{ghost.c}
                 </span>
-                <span className="text-[8px] text-[#ffff00]">
+                <span className="text-micro text-pac">
                   TGT:{ghost.targetR},{ghost.targetC}
                 </span>
               </div>
@@ -262,8 +262,8 @@ function GhostVectors({ store }: { readonly store: PacmanStore }) {
 
 function ControlsHint() {
   return (
-    <div className="flex flex-col gap-1 border-t border-[#2121ff]/60 pt-2 text-[8px] text-zinc-300">
-      <span className="text-[#ffb8ae]">CONTROLS</span>
+    <div className="flex flex-col gap-1 border-t border-wall/60 pt-2 text-micro text-zinc-300">
+      <span className="text-peach">CONTROLS</span>
       <span>ARROWS / WASD: MOVE</span>
       <span>SPACE / P: PAUSE &nbsp; ENTER: RESTART</span>
     </div>
@@ -291,7 +291,7 @@ export function AiInspector({
   return (
     <aside
       aria-label="Game controls and AI inspector"
-      className={`${arcadeFont.className} w-full max-w-140 lg:w-97.5 bg-black border-2 border-[#2121ff] p-3 flex flex-col gap-3 text-[10px] text-white shadow-[0_0_0_2px_#000000,0_0_0_4px_#2121ff]`}
+      className={`${arcadeFont.className} w-full max-w-140 lg:w-97.5 bg-black border-2 border-wall p-3 flex flex-col gap-3 text-body text-white shadow-cabinet`}
     >
       <CabinetControls
         store={store}
