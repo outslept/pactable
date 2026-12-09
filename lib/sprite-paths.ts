@@ -62,7 +62,7 @@ function rotateMatrix(matrix: ReadonlyArray<string>, dir: Direction): ReadonlyAr
  * Converts a bitmap ("X" = filled pixel) into a single SVG path.
  * Horizontal runs of filled pixels are merged into one rectangle.
  */
-export function bitmapToPath(bitmap: ReadonlyArray<string>): string {
+function bitmapToPath(bitmap: ReadonlyArray<string>): string {
   const segments: Array<string> = []
 
   bitmap.forEach((row, y) => {

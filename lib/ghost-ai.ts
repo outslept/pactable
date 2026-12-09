@@ -92,7 +92,7 @@ export function getGlobalWaveMode(waveTick: number, level: LevelNumber): GhostMo
   return isScatter ? "SCATTER" : "CHASE"
 }
 /** Whether the tile lies inside the ghost pen, door row included. */
-export function isInsideGhostHouse(r: number, c: number): boolean {
+function isInsideGhostHouse(r: number, c: number): boolean {
   const { top, bottom, left, right } = GHOST_HOUSE_BOUNDS
   return r >= top && r <= bottom && c >= left && c <= right
 }
@@ -124,7 +124,7 @@ function tileAheadOfPacman(pacman: PacmanEntity, distance: number): TilePosition
   }
 }
 /** Picks the tile a ghost is currently heading for, per its personality and state. */
-export function computeGhostTarget(
+function computeGhostTarget(
   ghost: Ghost,
   pacman: PacmanEntity,
   blinky: Ghost,
@@ -230,7 +230,7 @@ function chooseDirection(
   return best
 }
 /** Advances one ghost by at most one tile. Returns the same object when it does not move. */
-export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
+function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
   const { board, pacman, blinky, globalMode, dotsLeft, tick, level, random = Math.random } = context
   if (tick < ghost.releaseTick) {
     return ghost

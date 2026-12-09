@@ -25,10 +25,12 @@ export type SoundEvent =
   | { readonly type: "PACMAN_DEATH" }
   | { readonly type: "LEVEL_CLEAR" }
   | { readonly type: "SIREN"; readonly frightened: boolean; readonly tick: number }
-export interface ScatterWave {
+
+interface ScatterWave {
   readonly start: number
   readonly end: number
 }
+
 export interface LevelSpec {
   readonly level: LevelNumber
   readonly fruit: FruitType
