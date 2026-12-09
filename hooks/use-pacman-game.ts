@@ -85,6 +85,8 @@ export function usePacmanGame() {
     arcadeSound.setEnabled(soundEnabled)
   }, [soundEnabled])
 
+  React.useEffect(() => arcadeSound.listenForUnlock(), [])
+
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
