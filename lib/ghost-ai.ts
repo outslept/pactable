@@ -26,6 +26,19 @@ import {
   type TilePosition,
 } from "./types"
 
+/** Everything a ghost needs to know about the world to take one step. */
+export interface GhostStepContext {
+  board: readonly (readonly number[])[]
+  pacman: PacmanEntity
+  blinky: Ghost
+  globalMode: GhostMode
+  dotsLeft: number
+  tick: number
+  level: LevelNumber
+  /** Random source for frightened movement; injectable for deterministic runs. */
+  random?: () => number
+}
+
 /**
  * Spawns the 4 ghosts at their arcade starting tiles with staggered release timers.
  * Blinky starts outside above the pen door; Pinky, Inky, and Clyde start inside.
@@ -48,6 +61,7 @@ export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
   })
 }
 
+/** Global SCATTER/CHASE mode for a tick, derived from the level's wave schedule. */
 export function getGlobalWaveMode(
   tick: number,
   level: LevelNumber
@@ -73,6 +87,14 @@ function squaredDistance(a: TilePosition, b: TilePosition): number {
   return (a.r - b.r) ** 2 + (a.c - b.c) ** 2
 }
 
+/** The tile reached by moving one step from `from` in `dir`, wrapping horizontally. */
+function translate(from: TilePosition, dir: Direction): TilePosition {
+  return {
+    r: from.r + DIRS[dir].dr,
+    c: (from.c + DIRS[dir].dc + COLS) % COLS,
+  }
+}
+
 /**
  * Tile `distance` steps ahead of Pac-Man. Facing UP also shifts the tile
  * `distance` columns left, reproducing the arcade ROM overflow bug.
@@ -90,6 +112,7 @@ function tileAheadOfPacman(
   }
 }
 
+/** Picks the tile a ghost is currently heading for, per its personality and state. */
 export function computeGhostTarget(
   ghost: Ghost,
   pacman: PacmanEntity,
@@ -131,16 +154,85 @@ export function computeGhostTarget(
   }
 }
 
-export function stepGhost(
+/** Normal ghosts may not turn upward at the arcade's restricted intersections. */
+function isUpwardTurnRestricted(ghost: Ghost, dir: Direction): boolean {
+  return (
+    ghost.state === "NORMAL" &&
+    dir === "UP" &&
+    NO_UPWARD_TURN_ROWS.includes(ghost.r) &&
+    NO_UPWARD_TURN_COLS.includes(ghost.c)
+  )
+}
+
+/** Directions a ghost may take this step, in arcade tie-break priority order. */
+function getValidDirections(
   ghost: Ghost,
-  board: readonly (readonly number[])[],
-  pacman: PacmanEntity,
-  blinky: Ghost,
-  globalMode: GhostMode,
-  dotsLeft: number,
-  tick: number,
-  level: LevelNumber
-): Ghost {
+  board: GhostStepContext["board"],
+  inHouse: boolean
+): readonly Direction[] {
+  const reverse = DIRS[ghost.dir].opposite
+  return DIR_PRIORITY.filter((dir) => {
+    if (dir === reverse) return false
+
+    const r = ghost.r + DIRS[dir].dr
+    const c = ghost.c + DIRS[dir].dc
+    if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) return true
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false
+
+    const tile = board[r][c]
+    if (tile === TILE.WALL || tile === TILE.VOID) return false
+    // Only ghosts leaving the pen or returning as eyes may cross the door and interior.
+    if (
+      (tile === TILE.DOOR || tile === TILE.HOUSE) &&
+      !inHouse &&
+      ghost.state !== "EATEN"
+    ) {
+      return false
+    }
+    return !isUpwardTurnRestricted(ghost, dir)
+  })
+}
+
+/**
+ * Frightened ghosts outside the pen wander randomly; everyone else takes the
+ * candidate that lands closest to the target (first wins on ties).
+ */
+function chooseDirection(
+  ghost: Ghost,
+  candidates: readonly Direction[],
+  target: TilePosition,
+  inHouse: boolean,
+  random: () => number
+): Direction {
+  if (ghost.state === "FRIGHTENED" && !inHouse) {
+    return candidates[Math.floor(random() * candidates.length)]
+  }
+
+  let best = candidates[0]
+  let bestDistance = Infinity
+  for (const dir of candidates) {
+    const distance = squaredDistance(translate(ghost, dir), target)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = dir
+    }
+  }
+  return best
+}
+
+/** Advances one ghost by at most one tile. Returns the same object when it does not move. */
+export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
+  const {
+    board,
+    pacman,
+    blinky,
+    globalMode,
+    dotsLeft,
+    tick,
+    level,
+    random = Math.random,
+  } = context
+
   if (tick < ghost.releaseTick) return ghost
 
   // Eyes reaching the center of the ghost house immediately revive and exit upward.
@@ -165,62 +257,29 @@ export function stepGhost(
     level
   )
   const inHouse = isInsideGhostHouse(ghost.r, ghost.c)
-
-  const validDirs = DIR_PRIORITY.filter((d) => {
-    if (d === DIRS[ghost.dir].opposite) return false
-    const nr = ghost.r + DIRS[d].dr
-    const nc = ghost.c + DIRS[d].dc
-    if (nr === TUNNEL_ROW && (nc < 0 || nc >= COLS)) return true
-    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return false
-    const tile = board[nr][nc]
-    if (tile === TILE.WALL || tile === TILE.VOID) return false
-    // Only ghosts leaving the pen or returning as eyes may cross the door and interior.
-    if (
-      (tile === TILE.DOOR || tile === TILE.HOUSE) &&
-      !inHouse &&
-      ghost.state !== "EATEN"
-    ) {
-      return false
-    }
-    if (
-      ghost.state === "NORMAL" &&
-      d === "UP" &&
-      NO_UPWARD_TURN_ROWS.includes(ghost.r) &&
-      NO_UPWARD_TURN_COLS.includes(ghost.c)
-    ) {
-      return false
-    }
-    return true
-  })
-
+  const validDirs = getValidDirections(ghost, board, inHouse)
   // A dead end forces a reversal.
   const candidates: readonly Direction[] =
     validDirs.length > 0 ? validDirs : [DIRS[ghost.dir].opposite]
-
-  let chosenDir = candidates[0]
-  if (ghost.state === "FRIGHTENED" && !inHouse) {
-    chosenDir = candidates[Math.floor(Math.random() * candidates.length)]
-  } else {
-    let bestDist = Infinity
-    for (const d of candidates) {
-      const next = {
-        r: ghost.r + DIRS[d].dr,
-        c: (ghost.c + DIRS[d].dc + COLS) % COLS,
-      }
-      const dist = squaredDistance(next, target)
-      if (dist < bestDist) {
-        bestDist = dist
-        chosenDir = d
-      }
-    }
-  }
+  const dir = chooseDirection(ghost, candidates, target, inHouse, random)
 
   return {
     ...ghost,
-    r: ghost.r + DIRS[chosenDir].dr,
-    c: (ghost.c + DIRS[chosenDir].dc + COLS) % COLS,
-    dir: chosenDir,
+    ...translate(ghost, dir),
+    dir,
     targetR: target.r,
     targetC: target.c,
   }
+}
+
+/**
+ * Steps every ghost. All targets are computed from start-of-step positions:
+ * Inky sees Blinky where he stood before this tick's move, as in the arcade.
+ */
+export function stepGhosts(
+  ghosts: readonly Ghost[],
+  context: Omit<GhostStepContext, "blinky">
+): Ghost[] {
+  const blinky = ghosts.find((g) => g.id === "blinky") ?? ghosts[0]
+  return ghosts.map((ghost) => stepGhost(ghost, { ...context, blinky }))
 }
