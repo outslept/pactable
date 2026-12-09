@@ -1,7 +1,11 @@
 import { arcadeFont } from "@/app/fonts"
 import { useGameSelector } from "@/hooks/use-pacman-game"
-import { LEVEL_SPECS, LEVELS, GHOST_META } from "@/lib/constants"
-import { getGhostAppearance, isFrightFlashing } from "@/lib/ghost-ai"
+import { GHOST_META, LEVEL_SPECS, LEVELS } from "@/lib/constants"
+import {
+  getElroyStage,
+  getGhostAppearance,
+  isFrightFlashing,
+} from "@/lib/ghost-ai"
 import { INITIAL_MAZE } from "@/lib/maze"
 import type { PacmanStore } from "@/lib/pacman-store"
 import { selectCurrentLevel, selectGameState } from "@/lib/selectors"
@@ -23,8 +27,8 @@ const selectIsPaused = (game: GameState) => game.status === "PAUSED"
 const selectIsFrightened = (game: GameState) => game.frightenedTimer > 0
 const selectGlobalMode = (game: GameState) => game.globalMode
 const selectDotsLeft = (game: GameState) => game.dotsLeft
-const selectIsElroy = (game: GameState) =>
-  game.dotsLeft <= LEVEL_SPECS[game.level].elroy1Dots
+const selectElroyStage = (game: GameState) =>
+  getElroyStage(game.dotsLeft, game.level)
 function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
   if (frightened) return "text-[#00ffff]"
   return mode === "CHASE" ? "text-[#ff0000]" : "text-[#ffff00]"
@@ -112,7 +116,10 @@ function LevelSpecStats({ spec }: { readonly spec: LevelSpec }) {
         </span>
       </div>
       <div>
-        ELROY: <span className="text-[#ff0000]">&le;{spec.elroy1Dots}</span>
+        ELROY:{" "}
+        <span className="text-[#ff0000]">
+          &le;{spec.elroy1Dots}/{spec.elroy2Dots}
+        </span>
       </div>
       <div>
         TICK: <span className="text-[#ffff00]">{spec.tickMs}MS</span>
@@ -170,7 +177,7 @@ function WaveStatus({ store }: { readonly store: PacmanStore }) {
   const isFrightened = useGameSelector(store, selectIsFrightened)
   const mode = useGameSelector(store, selectGlobalMode)
   const dotsLeft = useGameSelector(store, selectDotsLeft)
-  const isElroy = useGameSelector(store, selectIsElroy)
+  const elroyStage = useGameSelector(store, selectElroyStage)
   return (
     <div className="grid grid-cols-2 gap-2">
       <div className="border border-[#2121ff]/60 p-2 flex flex-col gap-1">
@@ -187,9 +194,9 @@ function WaveStatus({ store }: { readonly store: PacmanStore }) {
           <span className="text-[11px] text-white">
             {dotsLeft}/{INITIAL_MAZE.totalDots}
           </span>
-          {isElroy && (
+          {elroyStage > 0 && (
             <span className="text-[8px] text-[#ff0000] animate-pulse motion-reduce:animate-none">
-              ELROY!
+              ELROY {elroyStage}!
             </span>
           )}
         </div>

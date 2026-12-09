@@ -38,6 +38,27 @@ export interface GhostStepContext {
   /** Random source for frightened movement; injectable for deterministic runs. */
   random?: () => number
 }
+/** Blinky's "Cruise Elroy" stage: 0 = calm, 1 and 2 as the dots run low. */
+export type ElroyStage = 0 | 1 | 2
+/**
+ * Blinky takes one extra step every N ticks per stage (0 = never). Ghosts
+ * and Pac-Man move one tile per tick here, so the bonus makes Blinky
+ * slightly faster than Pac-Man. Tune these values by feel.
+ */
+const ELROY_BONUS_STEP_PERIOD: Readonly<Record<ElroyStage, number>> = {
+  0: 0,
+  1: 8,
+  2: 5,
+}
+/** Blinky's Elroy stage for the number of dots still on the board. */
+export function getElroyStage(
+  dotsLeft: number,
+  level: LevelNumber
+): ElroyStage {
+  const { elroy1Dots, elroy2Dots } = LEVEL_SPECS[level]
+  if (dotsLeft <= elroy2Dots) return 2
+  return dotsLeft <= elroy1Dots ? 1 : 0
+}
 /**
  * Spawns the 4 ghosts at their arcade starting tiles with staggered release timers.
  * Blinky starts outside above the pen door; Pinky, Inky, and Clyde start inside.
@@ -67,13 +88,13 @@ export function getGhostAppearance(
     dir: ghost.dir,
   }
 }
-/** Global SCATTER/CHASE mode for a tick, derived from the level's wave schedule. */
+/** Global SCATTER/CHASE mode for a wave-clock reading, per the level's schedule. */
 export function getGlobalWaveMode(
-  tick: number,
+  waveTick: number,
   level: LevelNumber
 ): GhostMode {
   const waves = LEVEL_SPECS[level].scatterWaves
-  const isScatter = waves.some((w) => tick >= w.start && tick < w.end)
+  const isScatter = waves.some((w) => waveTick >= w.start && waveTick < w.end)
   return isScatter ? "SCATTER" : "CHASE"
 }
 /** Whether the tile lies inside the ghost pen, door row included. */
@@ -126,7 +147,7 @@ export function computeGhostTarget(
   if (isInsideGhostHouse(ghost.r, ghost.c)) return GHOST_HOUSE_EXIT
   // An "angry" Blinky ignores SCATTER and keeps chasing Pac-Man.
   const isBlinkyAngry =
-    ghost.id === "blinky" && dotsLeft <= LEVEL_SPECS[level].elroy1Dots
+    ghost.id === "blinky" && getElroyStage(dotsLeft, level) > 0
   if (globalMode === "SCATTER" && !isBlinkyAngry) {
     return GHOST_META[ghost.id].scatterTarget
   }
@@ -268,4 +289,28 @@ export function stepGhosts(
 ): Ghost[] {
   const blinky = ghosts.find((g) => g.id === "blinky") ?? ghosts[0]
   return ghosts.map((ghost) => stepGhost(ghost, { ...context, blinky }))
+}
+/**
+ * Gives an angry Blinky his extra step on the ticks the current Elroy stage
+ * allows. Returns the same array when no bonus step is due, so callers can
+ * compare by identity. The engine checks contacts between this step and the
+ * regular one, so Blinky cannot jump over Pac-Man.
+ */
+export function stepElroyBonus(
+  ghosts: readonly Ghost[],
+  context: Omit<GhostStepContext, "blinky">
+): readonly Ghost[] {
+  const index = ghosts.findIndex((g) => g.id === "blinky")
+  if (index === -1) return ghosts
+  const blinky = ghosts[index]
+  const { tick, dotsLeft, level } = context
+  const isActive =
+    blinky.state === "NORMAL" &&
+    tick >= blinky.releaseTick &&
+    !isInsideGhostHouse(blinky.r, blinky.c)
+  const period = ELROY_BONUS_STEP_PERIOD[getElroyStage(dotsLeft, level)]
+  if (!isActive || period === 0 || tick % period !== 0) return ghosts
+  const next = [...ghosts]
+  next[index] = stepGhost(blinky, { ...context, blinky })
+  return next
 }

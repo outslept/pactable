@@ -5,6 +5,8 @@ import {
   GHOST_IDS,
   GHOST_META,
   LEVEL_SPECS,
+  PACMAN_DEATH_FIRST_FRAME,
+  PACMAN_DEATH_FRAME_COUNT,
   ROWS,
   TILE,
 } from "./constants"
@@ -17,6 +19,8 @@ import type {
   GhostAppearance,
   GhostId,
   GhostState,
+  PacmanAppearance,
+  PacmanFrame,
   ScorePopupValue,
   TilePosition,
 } from "./types"
@@ -187,12 +191,12 @@ function computePackedCell(game: GameState, r: number, c: number): number {
     (getOverlayCode(game, r, c) << SHIFT.overlay)
   )
 }
+const NOT_PACKED = -1
 /**
  * Memoizes packed cells per game state. Each of the 868 cells reads its
  * snapshot on every store notification and every render, while the value only
  * depends on the immutable state, so each cell is computed once per state.
  */
-const NOT_PACKED = -1
 const packedCellsByState = new WeakMap<GameState, Int32Array>()
 /**
  * Packs everything a single maze cell renders into one 25-bit integer, so
@@ -230,15 +234,31 @@ export interface UnpackedCellState {
   readonly tile: number
   readonly wallFlash: boolean
   readonly energizerBlink: boolean
-  readonly hasPac: boolean
-  readonly pacDir: Direction
-  readonly pacFrame: number
+  readonly pacman: PacmanAppearance | null
   readonly ghost: GhostAppearance | null
   readonly ghostAnim: number
   readonly ghostFlash: boolean
   readonly activeFruit: FruitType | null
   readonly scorePopup: ScorePopupValue | null
   readonly isGhostPopup: boolean
+}
+/** Chew frames come first in the 3-bit code; death frames start at `PACMAN_DEATH_FIRST_FRAME`. */
+function decodePacmanFrame(code: number): PacmanFrame {
+  if (code < PACMAN_DEATH_FIRST_FRAME) return { kind: "chew", step: code }
+  return {
+    kind: "death",
+    step: Math.min(
+      code - PACMAN_DEATH_FIRST_FRAME,
+      PACMAN_DEATH_FRAME_COUNT - 1
+    ),
+  }
+}
+function unpackPacman(packed: number): PacmanAppearance | null {
+  if (!readFlag(packed, SHIFT.hasPac)) return null
+  return {
+    dir: INT_TO_DIR[readBits(packed, SHIFT.pacDir, DIR_MASK)],
+    frame: decodePacmanFrame(readBits(packed, SHIFT.pacFrame, PAC_FRAME_MASK)),
+  }
 }
 function unpackGhost(packed: number): GhostAppearance | null {
   const ghostIdx = readBits(packed, SHIFT.ghostIdx, GHOST_INDEX_MASK)
@@ -263,7 +283,7 @@ function unpackOverlay(
   }
 }
 /**
- * Decodes the packed integer back into props for `<MazeCell />`.
+ * Decodes the packed integer back into props for `<PacmanCell />`.
  * Called only inside cells whose packed value changed this tick.
  */
 export function unpackCellState(packed: number): UnpackedCellState {
@@ -271,9 +291,7 @@ export function unpackCellState(packed: number): UnpackedCellState {
     tile: packed & TILE_MASK,
     wallFlash: readFlag(packed, SHIFT.wallFlash),
     energizerBlink: readFlag(packed, SHIFT.energizerBlink),
-    hasPac: readFlag(packed, SHIFT.hasPac),
-    pacDir: INT_TO_DIR[readBits(packed, SHIFT.pacDir, DIR_MASK)],
-    pacFrame: readBits(packed, SHIFT.pacFrame, PAC_FRAME_MASK),
+    pacman: unpackPacman(packed),
     ghost: unpackGhost(packed),
     ghostAnim: readBits(packed, SHIFT.ghostAnim, FLAG_MASK),
     ghostFlash: readFlag(packed, SHIFT.ghostFlash),

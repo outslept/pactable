@@ -1,23 +1,18 @@
 "use client"
-
 import * as React from "react"
-
 import { useCellPackedState } from "@/hooks/use-pacman-game"
 import { unpackCellState } from "@/lib/cell-packing"
 import { COLS, ROWS, TILE } from "@/lib/constants"
 import { INITIAL_MAZE } from "@/lib/maze"
 import type { PacmanStore } from "@/lib/pacman-store"
 import { FruitSprite, GhostSprite, PacmanSprite } from "./sprites"
-
 const WALL_INSET = 5
 const WALL_BORDER = 2
 const WALL_RADIUS = "5px"
 const CORNER_SIZE = WALL_INSET + WALL_BORDER
 const CORNER_RADIUS = "4px"
-
 type VerticalSide = "top" | "bottom"
 type HorizontalSide = "left" | "right"
-
 interface ConcaveCorner {
   readonly id: string
   readonly vertical: VerticalSide
@@ -28,7 +23,6 @@ interface ConcaveCorner {
   /** Anchors the corner to its cell edge and draws the two inner borders. */
   readonly style: (border: string) => React.CSSProperties
 }
-
 /**
  * A concave corner fills the notch where two wall edges meet at a cell whose
  * diagonal neighbour is open. Its borders face the open diagonal.
@@ -91,7 +85,6 @@ const CONCAVE_CORNERS: readonly ConcaveCorner[] = [
     }),
   },
 ]
-
 /** Wall color comes from the `--maze-wall` CSS variable, which `[data-wall-flash]` overrides. */
 function WallTile({
   board,
@@ -107,16 +100,13 @@ function WallTile({
     const tile = board[nr][nc]
     return tile === TILE.WALL || tile === TILE.DOOR || tile === TILE.VOID
   }
-
   const open = {
     top: r === 0 || !isSolid(r - 1, c),
     bottom: r === ROWS - 1 || !isSolid(r + 1, c),
     left: c === 0 || !isSolid(r, c - 1),
     right: c === COLS - 1 || !isSolid(r, c + 1),
   }
-
   const border = `${WALL_BORDER}px solid var(--maze-wall)`
-
   const mainBoxStyle: React.CSSProperties = {
     position: "absolute",
     top: open.top ? WALL_INSET : 0,
@@ -133,7 +123,6 @@ function WallTile({
     borderBottomRightRadius:
       open.bottom && open.right ? WALL_RADIUS : undefined,
   }
-
   return (
     <>
       <div style={mainBoxStyle} className="pointer-events-none" />
@@ -141,7 +130,6 @@ function WallTile({
         const hasCorner =
           !open[vertical] && !open[horizontal] && !isSolid(r + dr, c + dc)
         if (!hasCorner) return null
-
         return (
           <div
             key={id}
@@ -158,7 +146,6 @@ function WallTile({
     </>
   )
 }
-
 export const PacmanCell = React.memo(function PacmanCell({
   store,
   r,
@@ -173,9 +160,7 @@ export const PacmanCell = React.memo(function PacmanCell({
     tile,
     wallFlash,
     energizerBlink,
-    hasPac,
-    pacDir,
-    pacFrame,
+    pacman,
     ghost,
     ghostAnim,
     ghostFlash,
@@ -183,7 +168,6 @@ export const PacmanCell = React.memo(function PacmanCell({
     scorePopup,
     isGhostPopup,
   } = unpackCellState(packed)
-
   return (
     <div
       data-wall-flash={wallFlash || undefined}
@@ -192,13 +176,10 @@ export const PacmanCell = React.memo(function PacmanCell({
       {tile === TILE.WALL && (
         <WallTile board={INITIAL_MAZE.board} r={r} c={c} />
       )}
-
       {tile === TILE.DOOR && (
         <div className="w-full h-1 bg-[#ffb8ff] self-center" />
       )}
-
       {tile === TILE.DOT && <div className="size-1.25 bg-[#ffb8ae]" />}
-
       {tile === TILE.ENERGIZER && (
         <div
           className={`w-3.5 h-3.5 rounded-full bg-[#ffb8ae] ${
@@ -206,13 +187,11 @@ export const PacmanCell = React.memo(function PacmanCell({
           }`}
         />
       )}
-
       {activeFruit && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none">
           <FruitSprite fruit={activeFruit} size="arcade" />
         </div>
       )}
-
       {scorePopup !== null && (
         <span
           className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-[11px] font-extrabold font-mono whitespace-nowrap pointer-events-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)] ${
@@ -222,13 +201,11 @@ export const PacmanCell = React.memo(function PacmanCell({
           {scorePopup}
         </span>
       )}
-
-      {hasPac && (
+      {pacman && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
-          <PacmanSprite dir={pacDir} frame={pacFrame} size="arcade" />
+          <PacmanSprite dir={pacman.dir} frame={pacman.frame} size="arcade" />
         </div>
       )}
-
       {ghost && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none">
           <GhostSprite ghost={ghost} tick={ghostAnim} isFlashing={ghostFlash} />

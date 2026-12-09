@@ -1,4 +1,3 @@
-import { PACMAN_DEATH_FIRST_FRAME } from "@/lib/constants"
 import { FRUIT_PIXELS } from "@/lib/fruit-sprites"
 import {
   GHOST_BODY_PATHS,
@@ -7,20 +6,21 @@ import {
   PACMAN_CHEW_PATHS,
   PACMAN_DEATH_PATHS,
 } from "@/lib/sprite-paths"
-import type { Direction, FruitType, GhostAppearance } from "@/lib/types"
-
+import type {
+  Direction,
+  FruitType,
+  GhostAppearance,
+  PacmanFrame,
+} from "@/lib/types"
 type SpriteSize = "arcade" | "hud"
-
 const PACMAN_COLOR = "#ffff00"
 const PACMAN_FINAL_DEATH_COLOR = "#ffb852"
-
 const GHOST_FRIGHTENED_COLOR = "#2121ff"
 const GHOST_FLASH_COLOR = "#ffffff"
 const GHOST_EYE_WHITE = "#ffffff"
 const GHOST_PUPIL_COLOR = "#2121ff"
 const GHOST_FRIGHTENED_FACE_COLOR = "#ffb8ae"
 const GHOST_FLASH_FACE_COLOR = "#ff0000"
-
 const PACMAN_SIZE_CLASS: Readonly<Record<SpriteSize, string>> = {
   arcade: "w-[34px] h-[34px] min-w-[34px] min-h-[34px]",
   hud: "w-[22px] h-[22px]",
@@ -33,38 +33,32 @@ const FRUIT_SIZE_CLASS: Readonly<Record<SpriteSize, string>> = {
   arcade: "w-[32px] h-[32px] min-w-[32px] min-h-[32px]",
   hud: "w-[22px] h-[22px]",
 }
-
 /** Shared attributes for decorative pixel-art SVGs. */
 const DECORATIVE_SVG = {
   shapeRendering: "crispEdges",
   "aria-hidden": true,
   focusable: false,
 } as const
-
 const ICON_SVG = {
   ...DECORATIVE_SVG,
   viewBox: "0 0 12 12",
   className: "w-4 h-4 shrink-0",
 } as const
-
 export function PacmanSprite({
   dir,
   frame,
   size = "arcade",
 }: {
   readonly dir: Direction
-  /** 0..2 is the chew cycle, 3..7 is the death animation. */
-  readonly frame: number
+  readonly frame: PacmanFrame
   readonly size?: SpriteSize
 }) {
-  const isDying = frame >= PACMAN_DEATH_FIRST_FRAME
-  const deathIndex = Math.min(
-    PACMAN_DEATH_PATHS.length - 1,
-    frame - PACMAN_DEATH_FIRST_FRAME
-  )
+  const isDying = frame.kind === "death"
   const isFinalDeathFrame =
-    isDying && deathIndex === PACMAN_DEATH_PATHS.length - 1
-
+    isDying && frame.step === PACMAN_DEATH_PATHS.length - 1
+  const path = isDying
+    ? PACMAN_DEATH_PATHS[frame.step]
+    : PACMAN_CHEW_PATHS[dir][frame.step]
   return (
     <svg
       {...DECORATIVE_SVG}
@@ -72,17 +66,12 @@ export function PacmanSprite({
       className={`${PACMAN_SIZE_CLASS[size]} pointer-events-none select-none`}
     >
       <path
-        d={
-          isDying
-            ? PACMAN_DEATH_PATHS[deathIndex]
-            : PACMAN_CHEW_PATHS[dir][frame]
-        }
+        d={path}
         fill={isFinalDeathFrame ? PACMAN_FINAL_DEATH_COLOR : PACMAN_COLOR}
       />
     </svg>
   )
 }
-
 export function GhostSprite({
   ghost: { state, color, dir },
   tick,
@@ -103,7 +92,6 @@ export function GhostSprite({
       : GHOST_FRIGHTENED_COLOR
     : color
   const eyes = GHOST_EYE_PATHS[dir]
-
   return (
     <svg
       {...DECORATIVE_SVG}
@@ -129,7 +117,6 @@ export function GhostSprite({
     </svg>
   )
 }
-
 export function FruitSprite({
   fruit,
   size = "arcade",
@@ -149,7 +136,6 @@ export function FruitSprite({
     </svg>
   )
 }
-
 export function PausePlayIcon({ paused }: { readonly paused: boolean }) {
   return (
     <svg {...ICON_SVG}>
@@ -169,7 +155,6 @@ export function PausePlayIcon({ paused }: { readonly paused: boolean }) {
     </svg>
   )
 }
-
 export function ResetIcon() {
   return (
     <svg {...ICON_SVG}>
@@ -184,7 +169,6 @@ export function ResetIcon() {
     </svg>
   )
 }
-
 export function SoundIcon({ enabled }: { readonly enabled: boolean }) {
   return (
     <svg {...ICON_SVG}>

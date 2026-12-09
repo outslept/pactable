@@ -46,11 +46,11 @@ export interface BonusFruitState {
   readonly scorePopup: FruitScoreValue | null
   readonly popupTimer: number
 }
+/** Popup shown over the cell where a ghost was eaten; it lives as long as the freeze. */
 export interface GhostPopupState {
   readonly r: number
   readonly c: number
   readonly points: GhostScoreValue
-  readonly timer: number
 }
 /**
  * Simulation state of one ghost. Static presentation data (display name,
@@ -87,6 +87,11 @@ export interface GameState {
   readonly dotsLeft: number
   readonly dotsEaten: number
   readonly tick: number
+  /**
+   * Wave clock. Unlike `tick` it stands still while ghosts are frightened,
+   * so energizers do not eat into the scatter/chase schedule.
+   */
+  readonly waveTick: number
   readonly frightenedTimer: number
   readonly ghostCombo: number
   readonly globalMode: GhostMode
@@ -109,4 +114,12 @@ export interface GhostAppearance {
   readonly state: GhostState
   readonly color: string
   readonly dir: Direction
+}
+/** Which animation a Pac-Man sprite plays and how far along it is. */
+export type PacmanFrame =
+  | { readonly kind: "chew"; readonly step: number }
+  | { readonly kind: "death"; readonly step: number }
+export interface PacmanAppearance {
+  readonly dir: Direction
+  readonly frame: PacmanFrame
 }
