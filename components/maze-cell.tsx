@@ -136,7 +136,6 @@ export const PacmanCell = React.memo(function PacmanCell({
   readonly c: number
 }) {
   const packed = useCellPackedState(store, r, c)
-  store.recordCellRender()
 
   const {
     tile,

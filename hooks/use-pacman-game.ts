@@ -16,7 +16,6 @@ export class PacmanStore {
   private state: GameState
   private listeners = new Set<() => void>()
   public wallVersion = 0
-  public cellRendersCurrentTick = 0
 
   constructor() {
     this.state = createLevelState(1, 0, 0, 3)
@@ -27,7 +26,6 @@ export class PacmanStore {
   setState(updater: (prev: GameState) => GameState) {
     const next = updater(this.state)
     if (next !== this.state) {
-      this.cellRendersCurrentTick = 0
       this.state = next
       this.listeners.forEach((l) => l())
     }
@@ -38,10 +36,6 @@ export class PacmanStore {
     return () => {
       this.listeners.delete(listener)
     }
-  }
-
-  recordCellRender() {
-    this.cellRendersCurrentTick++
   }
 }
 
