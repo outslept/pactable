@@ -1,4 +1,3 @@
-import { INITIAL_LIVES } from "./constants"
 import { createLevelState, stepGameTick } from "./engine"
 import type {
   Direction,
@@ -14,7 +13,7 @@ export class PacmanStore {
   private pausedFrom: GameStatus | null = null
 
   constructor() {
-    this.state = createLevelState(1, 0, 0, INITIAL_LIVES)
+    this.state = createLevelState(1)
   }
 
   getState = (): GameState => this.state
@@ -57,20 +56,16 @@ export class PacmanStore {
 
   restart() {
     this.pausedFrom = null
-    this.commit(
-      createLevelState(1, 0, this.state.highScore, INITIAL_LIVES)
-    )
+    this.commit(createLevelState(1, { highScore: this.state.highScore }))
   }
 
   selectLevel(level: LevelNumber) {
     this.pausedFrom = null
     this.commit(
-      createLevelState(
-        level,
-        this.state.score,
-        this.state.highScore,
-        INITIAL_LIVES
-      )
+      createLevelState(level, {
+        score: this.state.score,
+        highScore: this.state.highScore,
+      }),
     )
   }
 
