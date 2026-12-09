@@ -1,23 +1,25 @@
 import {
+  COLS,
   FRUIT_SPAWN_COL,
   FRUIT_SPAWN_ROW,
   GHOST_IDS,
   GHOST_META,
   LEVEL_SPECS,
+  ROWS,
   TILE,
 } from "./constants"
 import { isFrightFlashing } from "./ghost-ai"
-import {
-    GhostAppearance,
-  type Direction,
-  type FruitType,
-  type GameState,
-  type Ghost,
-  type GhostId,
-  type GhostState,
-  type ScorePopupValue,
+import type {
+  Direction,
+  FruitType,
+  GameState,
+  GameStatus,
+  GhostAppearance,
+  GhostId,
+  GhostState,
+  ScorePopupValue,
+  TilePosition,
 } from "./types"
-
 const DIR_TO_INT: Readonly<Record<Direction, number>> = {
   UP: 0,
   LEFT: 1,
@@ -25,12 +27,6 @@ const DIR_TO_INT: Readonly<Record<Direction, number>> = {
   RIGHT: 3,
 }
 const INT_TO_DIR: readonly Direction[] = ["UP", "LEFT", "DOWN", "RIGHT"]
-
-/** Packed ghost code: 0 = none, 1..4 = 1-based position in `GHOST_IDS`. */
-const GHOST_ID_TO_INT = Object.fromEntries(
-  GHOST_IDS.map((id, i) => [id, i + 1])
-) as Readonly<Record<GhostId, number>>
-
 const GHOST_STATE_TO_INT: Readonly<Record<GhostState, number>> = {
   NORMAL: 0,
   FRIGHTENED: 1,
@@ -41,7 +37,6 @@ const INT_TO_GHOST_STATE: readonly GhostState[] = [
   "FRIGHTENED",
   "EATEN",
 ]
-
 // Overlay codes 1..12 share a single 4-bit slot (bits 21..24):
 // 1..4 = active fruit, 5..8 = fruit score, 9..12 = ghost score.
 const FRUIT_TO_INT: Readonly<Record<FruitType, number>> = {
@@ -76,10 +71,133 @@ const INT_TO_POPUP: Readonly<Record<number, ScorePopupValue>> = {
   11: 800,
   12: 1600,
 }
-
+const FRUIT_CODE_MIN = 1
+const FRUIT_CODE_MAX = 4
+const FRUIT_SCORE_CODE_MIN = 5
+const GHOST_SCORE_CODE_MIN = 9
+const SHIFT = {
+  wallFlash: 4,
+  energizerBlink: 5,
+  hasPac: 6,
+  pacDir: 7,
+  pacFrame: 9,
+  ghostIdx: 12,
+  ghostDir: 15,
+  ghostState: 17,
+  ghostAnim: 19,
+  ghostFlash: 20,
+  overlay: 21,
+} as const
+const TILE_MASK = 0xf
+const FLAG_MASK = 0x1
+const DIR_MASK = 0x3
+const PAC_FRAME_MASK = 0x7
+const GHOST_INDEX_MASK = 0x7
+const GHOST_STATE_MASK = 0x3
+const OVERLAY_MASK = 0xf
+/** Packed ghost code: 0 = none, 1..4 = 1-based position in `GHOST_IDS`. */
+function ghostCode(id: GhostId): number {
+  return GHOST_IDS.indexOf(id) + 1
+}
+function isAt(position: TilePosition, r: number, c: number): boolean {
+  return position.r === r && position.c === c
+}
+function readBits(packed: number, shift: number, mask: number): number {
+  return (packed >> shift) & mask
+}
+function readFlag(packed: number, shift: number): boolean {
+  return readBits(packed, shift, FLAG_MASK) === 1
+}
+/** Ghosts are hidden during the death and level-clear animations. */
+function areGhostsHidden(status: GameStatus): boolean {
+  return status === "LEVEL_CLEAR" || status === "DYING"
+}
+function packTileFlags(game: GameState, tile: number): number {
+  const wallFlash =
+    tile === TILE.WALL &&
+    game.status === "LEVEL_CLEAR" &&
+    game.statusTimer % 2 === 1
+  const energizerBlink = tile === TILE.ENERGIZER && (game.tick & 1) === 1
+  return (
+    (Number(wallFlash) << SHIFT.wallFlash) |
+    (Number(energizerBlink) << SHIFT.energizerBlink)
+  )
+}
+function packPacman(
+  game: GameState,
+  r: number,
+  c: number,
+  isFreezeCell: boolean
+): number {
+  if (isFreezeCell || !isAt(game.pacman, r, c)) return 0
+  return (
+    (1 << SHIFT.hasPac) |
+    (DIR_TO_INT[game.pacman.dir] << SHIFT.pacDir) |
+    ((game.pacman.frame & PAC_FRAME_MASK) << SHIFT.pacFrame)
+  )
+}
+function packGhost(
+  game: GameState,
+  r: number,
+  c: number,
+  isFreezeCell: boolean
+): number {
+  if (isFreezeCell || areGhostsHidden(game.status)) return 0
+  for (const ghost of game.ghosts) {
+    if (!isAt(ghost, r, c)) continue
+    const isFlashing =
+      ghost.state === "FRIGHTENED" && isFrightFlashing(game.frightenedTimer)
+    return (
+      (ghostCode(ghost.id) << SHIFT.ghostIdx) |
+      (DIR_TO_INT[ghost.dir] << SHIFT.ghostDir) |
+      (GHOST_STATE_TO_INT[ghost.state] << SHIFT.ghostState) |
+      ((game.tick & 1) << SHIFT.ghostAnim) |
+      (Number(isFlashing) << SHIFT.ghostFlash)
+    )
+  }
+  return 0
+}
+/** Fruit sprite or score popup drawn on top of the cell, 0 when there is none. */
+function getOverlayCode(game: GameState, r: number, c: number): number {
+  if (game.ghostPopup !== null && isAt(game.ghostPopup, r, c)) {
+    return POPUP_TO_INT[game.ghostPopup.points]
+  }
+  if (r !== FRUIT_SPAWN_ROW || c !== FRUIT_SPAWN_COL) return 0
+  if (game.bonusFruit.active) {
+    return FRUIT_TO_INT[LEVEL_SPECS[game.level].fruit]
+  }
+  if (game.bonusFruit.scorePopup !== null) {
+    return POPUP_TO_INT[game.bonusFruit.scorePopup]
+  }
+  return 0
+}
+function computePackedCell(game: GameState, r: number, c: number): number {
+  const tile = game.board[r][c] & TILE_MASK
+  // While a ghost-eaten freeze is active, the score popup replaces both
+  // Pac-Man and any ghost sprite on its cell, as in the arcade original.
+  const isFreezeCell =
+    game.status === "GHOST_EATEN" &&
+    game.ghostPopup !== null &&
+    isAt(game.ghostPopup, r, c)
+  return (
+    tile |
+    packTileFlags(game, tile) |
+    packPacman(game, r, c, isFreezeCell) |
+    packGhost(game, r, c, isFreezeCell) |
+    (getOverlayCode(game, r, c) << SHIFT.overlay)
+  )
+}
+/**
+ * Memoizes packed cells per game state. Each of the 868 cells reads its
+ * snapshot on every store notification and every render, while the value only
+ * depends on the immutable state, so each cell is computed once per state.
+ */
+const NOT_PACKED = -1
+const packedCellsByState = new WeakMap<GameState, Int32Array>()
 /**
  * Packs everything a single maze cell renders into one 25-bit integer, so
- * `useSyncExternalStore` can compare snapshots by value.
+ * `useSyncExternalStore` can compare snapshots by value. Results are cached
+ * per game state object.
  *
  * Bit layout:
  * - [0..3]   tile           (4 bits: 0..9 maze tile type)
@@ -96,88 +214,18 @@ const INT_TO_POPUP: Readonly<Record<number, ScorePopupValue>> = {
  * - [21..24] overlayCode    (4 bits: fruit sprite or score popup)
  */
 export function packCellState(game: GameState, r: number, c: number): number {
-  const tile = game.board[r][c] & 0xf
-
-  const wallFlash =
-    tile === TILE.WALL &&
-    game.status === "LEVEL_CLEAR" &&
-    game.statusTimer % 2 === 1
-      ? 1
-      : 0
-  const energizerBlink = tile === TILE.ENERGIZER ? game.tick & 1 : 0
-
-  // While a ghost-eaten freeze is active, the score popup replaces both
-  // Pac-Man and any ghost sprite on its cell, as in the arcade original.
-  const isGhostFreezeCell =
-    game.status === "GHOST_EATEN" &&
-    game.ghostPopup !== null &&
-    game.ghostPopup.r === r &&
-    game.ghostPopup.c === c
-
-  const hasPac =
-    !isGhostFreezeCell && game.pacman.r === r && game.pacman.c === c ? 1 : 0
-  const pacDir = hasPac ? DIR_TO_INT[game.pacman.dir] : 0
-  const pacFrame = hasPac ? game.pacman.frame & 0x7 : 0
-
-  let ghostIdx = 0
-  let ghostDir = 0
-  let ghostState = 0
-  let ghostAnim = 0
-  let ghostFlash = 0
-
-  // Ghosts are hidden during the death and level-clear animations.
-  if (
-    game.status !== "LEVEL_CLEAR" &&
-    game.status !== "DYING" &&
-    !isGhostFreezeCell
-  ) {
-    for (let i = 0; i < game.ghosts.length; i++) {
-      const g = game.ghosts[i]
-      if (g.r === r && g.c === c) {
-        ghostIdx = GHOST_ID_TO_INT[g.id]
-        ghostDir = DIR_TO_INT[g.dir]
-        ghostState = GHOST_STATE_TO_INT[g.state]
-        ghostAnim = game.tick & 1
-        ghostFlash =
-          g.state === "FRIGHTENED" && isFrightFlashing(game.frightenedTimer)
-            ? 1
-            : 0
-        break
-      }
-    }
+  let cells = packedCellsByState.get(game)
+  if (cells === undefined) {
+    cells = new Int32Array(ROWS * COLS).fill(NOT_PACKED)
+    packedCellsByState.set(game, cells)
   }
-
-  let overlayCode = 0
-  if (
-    game.ghostPopup !== null &&
-    game.ghostPopup.r === r &&
-    game.ghostPopup.c === c
-  ) {
-    overlayCode = POPUP_TO_INT[game.ghostPopup.points] ?? 0
-  } else if (r === FRUIT_SPAWN_ROW && c === FRUIT_SPAWN_COL) {
-    if (game.bonusFruit.active) {
-      overlayCode = FRUIT_TO_INT[LEVEL_SPECS[game.level].fruit]
-    } else if (game.bonusFruit.scorePopup !== null) {
-      overlayCode = POPUP_TO_INT[game.bonusFruit.scorePopup] ?? 0
-    }
-  }
-
-  return (
-    tile |
-    (wallFlash << 4) |
-    (energizerBlink << 5) |
-    (hasPac << 6) |
-    (pacDir << 7) |
-    (pacFrame << 9) |
-    (ghostIdx << 12) |
-    (ghostDir << 15) |
-    (ghostState << 17) |
-    (ghostAnim << 19) |
-    (ghostFlash << 20) |
-    (overlayCode << 21)
-  )
+  const index = r * COLS + c
+  const cached = cells[index]
+  if (cached !== NOT_PACKED) return cached
+  const packed = computePackedCell(game, r, c)
+  cells[index] = packed
+  return packed
 }
-
 export interface UnpackedCellState {
   readonly tile: number
   readonly wallFlash: boolean
@@ -192,55 +240,43 @@ export interface UnpackedCellState {
   readonly scorePopup: ScorePopupValue | null
   readonly isGhostPopup: boolean
 }
-
+function unpackGhost(packed: number): GhostAppearance | null {
+  const ghostIdx = readBits(packed, SHIFT.ghostIdx, GHOST_INDEX_MASK)
+  if (ghostIdx === 0) return null
+  const stateCode = readBits(packed, SHIFT.ghostState, GHOST_STATE_MASK)
+  return {
+    state: INT_TO_GHOST_STATE[stateCode],
+    color: GHOST_META[GHOST_IDS[ghostIdx - 1]].color,
+    dir: INT_TO_DIR[readBits(packed, SHIFT.ghostDir, DIR_MASK)],
+  }
+}
+function unpackOverlay(
+  packed: number
+): Pick<UnpackedCellState, "activeFruit" | "scorePopup" | "isGhostPopup"> {
+  const code = readBits(packed, SHIFT.overlay, OVERLAY_MASK)
+  const isFruit = code >= FRUIT_CODE_MIN && code <= FRUIT_CODE_MAX
+  return {
+    activeFruit: isFruit ? INT_TO_FRUIT[code] : null,
+    scorePopup: code >= FRUIT_SCORE_CODE_MIN ? INT_TO_POPUP[code] : null,
+    // Ghost scores render in cyan, fruit scores in pink.
+    isGhostPopup: code >= GHOST_SCORE_CODE_MIN,
+  }
+}
 /**
- * Decodes the packed 25-bit integer back into props for `<PacmanCell />`.
+ * Decodes the packed integer back into props for `<MazeCell />`.
  * Called only inside cells whose packed value changed this tick.
  */
 export function unpackCellState(packed: number): UnpackedCellState {
-  const tile = packed & 0xf
-  const wallFlash = ((packed >> 4) & 0x1) === 1
-  const energizerBlink = ((packed >> 5) & 0x1) === 1
-  const hasPac = ((packed >> 6) & 0x1) === 1
-  const pacDir = INT_TO_DIR[(packed >> 7) & 0x3]
-  const pacFrame = (packed >> 9) & 0x7
-  const ghostIdx = (packed >> 12) & 0x7
-  const ghostDir = INT_TO_DIR[(packed >> 15) & 0x3]
-  const ghostStateCode = (packed >> 17) & 0x3
-  const ghostAnim = (packed >> 19) & 0x1
-  const ghostFlash = ((packed >> 20) & 0x1) === 1
-  const overlayCode = (packed >> 21) & 0xf
-
-  // Only render-relevant fields are restored; position and AI fields are
-  // placeholders because the sprite does not read them.
-  let ghost: GhostAppearance | null = null
-  if (ghostIdx > 0) {
-    ghost = {
-      state: INT_TO_GHOST_STATE[ghostStateCode],
-      color: GHOST_META[GHOST_IDS[ghostIdx - 1]].color,
-      dir: ghostDir,
-    }
-  }
-
-  const activeFruit =
-    overlayCode >= 1 && overlayCode <= 4 ? INT_TO_FRUIT[overlayCode] : null
-  const scorePopup =
-    overlayCode >= 5 ? INT_TO_POPUP[overlayCode] ?? null : null
-  // Codes 9..12 are ghost scores (rendered in cyan); 5..8 are fruit scores (rendered in pink).
-  const isGhostPopup = overlayCode >= 9
-
   return {
-    tile,
-    wallFlash,
-    energizerBlink,
-    hasPac,
-    pacDir,
-    pacFrame,
-    ghost,
-    ghostAnim,
-    ghostFlash,
-    activeFruit,
-    scorePopup,
-    isGhostPopup,
+    tile: packed & TILE_MASK,
+    wallFlash: readFlag(packed, SHIFT.wallFlash),
+    energizerBlink: readFlag(packed, SHIFT.energizerBlink),
+    hasPac: readFlag(packed, SHIFT.hasPac),
+    pacDir: INT_TO_DIR[readBits(packed, SHIFT.pacDir, DIR_MASK)],
+    pacFrame: readBits(packed, SHIFT.pacFrame, PAC_FRAME_MASK),
+    ghost: unpackGhost(packed),
+    ghostAnim: readBits(packed, SHIFT.ghostAnim, FLAG_MASK),
+    ghostFlash: readFlag(packed, SHIFT.ghostFlash),
+    ...unpackOverlay(packed),
   }
 }

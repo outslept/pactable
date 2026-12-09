@@ -2,7 +2,6 @@ export type Direction = "UP" | "LEFT" | "DOWN" | "RIGHT"
 export type GhostId = "blinky" | "pinky" | "inky" | "clyde"
 export type GhostMode = "SCATTER" | "CHASE"
 export type GhostState = "NORMAL" | "FRIGHTENED" | "EATEN"
-
 export type GameStatus =
   | "READY"
   | "PLAYING"
@@ -12,13 +11,11 @@ export type GameStatus =
   | "LEVEL_CLEAR"
   | "WON"
   | "GAME_OVER"
-
 export type LevelNumber = 1 | 2 | 3 | 4 | 5
 export type FruitType = "cherry" | "strawberry" | "peach" | "apple"
 export type GhostScoreValue = 200 | 400 | 800 | 1600
 export type FruitScoreValue = 100 | 300 | 500 | 700
 export type ScorePopupValue = GhostScoreValue | FruitScoreValue
-
 export type SoundEvent =
   | { readonly type: "START_MELODY" }
   | { readonly type: "WAKA"; readonly phase: 0 | 1 }
@@ -28,12 +25,10 @@ export type SoundEvent =
   | { readonly type: "PACMAN_DEATH" }
   | { readonly type: "LEVEL_CLEAR" }
   | { readonly type: "SIREN"; readonly frightened: boolean; readonly tick: number }
-
 export interface ScatterWave {
   readonly start: number
   readonly end: number
 }
-
 export interface LevelSpec {
   readonly level: LevelNumber
   readonly fruit: FruitType
@@ -45,25 +40,24 @@ export interface LevelSpec {
   readonly releaseTicks: Readonly<Record<GhostId, number>>
   readonly scatterWaves: readonly ScatterWave[]
 }
-
 export interface BonusFruitState {
   readonly active: boolean
   readonly timer: number
   readonly scorePopup: FruitScoreValue | null
   readonly popupTimer: number
 }
-
 export interface GhostPopupState {
   readonly r: number
   readonly c: number
   readonly points: GhostScoreValue
   readonly timer: number
 }
-
+/**
+ * Simulation state of one ghost. Static presentation data (display name,
+ * color) lives in `GHOST_META`, keyed by `id`, so it is not copied per tick.
+ */
 export interface Ghost {
   readonly id: GhostId
-  readonly name: string
-  readonly color: string
   readonly r: number
   readonly c: number
   readonly dir: Direction
@@ -72,15 +66,14 @@ export interface Ghost {
   readonly state: GhostState
   readonly releaseTick: number
 }
-
 export interface PacmanEntity {
   readonly r: number
   readonly c: number
   readonly dir: Direction
   readonly nextDir: Direction
+  /** 0..2 is the chew cycle; 3..7 is the death animation. */
   readonly frame: number
 }
-
 export interface GameState {
   readonly level: LevelNumber
   readonly board: readonly (readonly number[])[]
@@ -100,19 +93,20 @@ export interface GameState {
   readonly statusTimer: number
   readonly status: GameStatus
 }
-
 export interface EngineStepResult {
   readonly state: GameState
   readonly sounds: readonly SoundEvent[]
 }
-
 export interface MazeRow {
   readonly rowIndex: number
 }
-
 export interface TilePosition {
   readonly r: number
   readonly c: number
 }
-
-export type GhostAppearance = Pick<Ghost, "state" | "color" | "dir">
+/** Everything a ghost sprite needs to draw itself. */
+export interface GhostAppearance {
+  readonly state: GhostState
+  readonly color: string
+  readonly dir: Direction
+}

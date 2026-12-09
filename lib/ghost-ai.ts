@@ -20,12 +20,12 @@ import {
 import {
   type Direction,
   type Ghost,
+  type GhostAppearance,
   type GhostMode,
   type LevelNumber,
   type PacmanEntity,
   type TilePosition,
 } from "./types"
-
 /** Everything a ghost needs to know about the world to take one step. */
 export interface GhostStepContext {
   board: readonly (readonly number[])[]
@@ -38,7 +38,6 @@ export interface GhostStepContext {
   /** Random source for frightened movement; injectable for deterministic runs. */
   random?: () => number
 }
-
 /**
  * Spawns the 4 ghosts at their arcade starting tiles with staggered release timers.
  * Blinky starts outside above the pen door; Pinky, Inky, and Clyde start inside.
@@ -47,11 +46,9 @@ export interface GhostStepContext {
 export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
   const { releaseTicks } = LEVEL_SPECS[level]
   return GHOST_IDS.map((id): Ghost => {
-    const { name, color, scatterTarget, spawn } = GHOST_META[id]
+    const { scatterTarget, spawn } = GHOST_META[id]
     return {
       id,
-      name,
-      color,
       ...spawn,
       targetR: scatterTarget.r,
       targetC: scatterTarget.c,
@@ -60,7 +57,16 @@ export function createInitialGhosts(level: LevelNumber): readonly Ghost[] {
     }
   })
 }
-
+/** Resolves the sprite props for a ghost: its color comes from `GHOST_META`. */
+export function getGhostAppearance(
+  ghost: Pick<Ghost, "id" | "state" | "dir">
+): GhostAppearance {
+  return {
+    state: ghost.state,
+    color: GHOST_META[ghost.id].color,
+    dir: ghost.dir,
+  }
+}
 /** Global SCATTER/CHASE mode for a tick, derived from the level's wave schedule. */
 export function getGlobalWaveMode(
   tick: number,
@@ -70,23 +76,20 @@ export function getGlobalWaveMode(
   const isScatter = waves.some((w) => tick >= w.start && tick < w.end)
   return isScatter ? "SCATTER" : "CHASE"
 }
-
+/** Whether the tile lies inside the ghost pen, door row included. */
 export function isInsideGhostHouse(r: number, c: number): boolean {
   const { top, bottom, left, right } = GHOST_HOUSE_BOUNDS
   return r >= top && r <= bottom && c >= left && c <= right
 }
-
 /** Whether a frightened ghost is in the white half of its end-of-fright flash. */
 export function isFrightFlashing(frightenedTimer: number): boolean {
   return (
     frightenedTimer <= FRIGHT_FLASH_THRESHOLD && frightenedTimer % 2 === 0
   )
 }
-
 function squaredDistance(a: TilePosition, b: TilePosition): number {
   return (a.r - b.r) ** 2 + (a.c - b.c) ** 2
 }
-
 /** The tile reached by moving one step from `from` in `dir`, wrapping horizontally. */
 function translate(from: TilePosition, dir: Direction): TilePosition {
   return {
@@ -94,7 +97,6 @@ function translate(from: TilePosition, dir: Direction): TilePosition {
     c: (from.c + DIRS[dir].dc + COLS) % COLS,
   }
 }
-
 /**
  * Tile `distance` steps ahead of Pac-Man. Facing UP also shifts the tile
  * `distance` columns left, reproducing the arcade ROM overflow bug.
@@ -111,7 +113,6 @@ function tileAheadOfPacman(
     c: pacman.c + DIRS[pacman.dir].dc * distance,
   }
 }
-
 /** Picks the tile a ghost is currently heading for, per its personality and state. */
 export function computeGhostTarget(
   ghost: Ghost,
@@ -123,14 +124,12 @@ export function computeGhostTarget(
 ): TilePosition {
   if (ghost.state === "EATEN") return GHOST_HOUSE_CENTER
   if (isInsideGhostHouse(ghost.r, ghost.c)) return GHOST_HOUSE_EXIT
-
   // An "angry" Blinky ignores SCATTER and keeps chasing Pac-Man.
   const isBlinkyAngry =
     ghost.id === "blinky" && dotsLeft <= LEVEL_SPECS[level].elroy1Dots
   if (globalMode === "SCATTER" && !isBlinkyAngry) {
     return GHOST_META[ghost.id].scatterTarget
   }
-
   switch (ghost.id) {
     // Blinky (Shadow): targets Pac-Man's exact tile.
     case "blinky":
@@ -153,7 +152,6 @@ export function computeGhostTarget(
         : GHOST_META.clyde.scatterTarget
   }
 }
-
 /** Normal ghosts may not turn upward at the arcade's restricted intersections. */
 function isUpwardTurnRestricted(ghost: Ghost, dir: Direction): boolean {
   return (
@@ -163,7 +161,6 @@ function isUpwardTurnRestricted(ghost: Ghost, dir: Direction): boolean {
     NO_UPWARD_TURN_COLS.includes(ghost.c)
   )
 }
-
 /** Directions a ghost may take this step, in arcade tie-break priority order. */
 function getValidDirections(
   ghost: Ghost,
@@ -173,12 +170,10 @@ function getValidDirections(
   const reverse = DIRS[ghost.dir].opposite
   return DIR_PRIORITY.filter((dir) => {
     if (dir === reverse) return false
-
     const r = ghost.r + DIRS[dir].dr
     const c = ghost.c + DIRS[dir].dc
     if (r === TUNNEL_ROW && (c < 0 || c >= COLS)) return true
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false
-
     const tile = board[r][c]
     if (tile === TILE.WALL || tile === TILE.VOID) return false
     // Only ghosts leaving the pen or returning as eyes may cross the door and interior.
@@ -192,7 +187,6 @@ function getValidDirections(
     return !isUpwardTurnRestricted(ghost, dir)
   })
 }
-
 /**
  * Frightened ghosts outside the pen wander randomly; everyone else takes the
  * candidate that lands closest to the target (first wins on ties).
@@ -207,7 +201,6 @@ function chooseDirection(
   if (ghost.state === "FRIGHTENED" && !inHouse) {
     return candidates[Math.floor(random() * candidates.length)]
   }
-
   let best = candidates[0]
   let bestDistance = Infinity
   for (const dir of candidates) {
@@ -219,7 +212,6 @@ function chooseDirection(
   }
   return best
 }
-
 /** Advances one ghost by at most one tile. Returns the same object when it does not move. */
 export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
   const {
@@ -232,9 +224,7 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
     level,
     random = Math.random,
   } = context
-
   if (tick < ghost.releaseTick) return ghost
-
   // Eyes reaching the center of the ghost house immediately revive and exit upward.
   if (
     ghost.state === "EATEN" &&
@@ -243,11 +233,9 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
   ) {
     return { ...ghost, state: "NORMAL", dir: "UP" }
   }
-
   if (ghost.state === "FRIGHTENED" && tick % FRIGHT_SKIP_PERIOD === 0) {
     return ghost
   }
-
   const target = computeGhostTarget(
     ghost,
     pacman,
@@ -262,7 +250,6 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
   const candidates: readonly Direction[] =
     validDirs.length > 0 ? validDirs : [DIRS[ghost.dir].opposite]
   const dir = chooseDirection(ghost, candidates, target, inHouse, random)
-
   return {
     ...ghost,
     ...translate(ghost, dir),
@@ -271,7 +258,6 @@ export function stepGhost(ghost: Ghost, context: GhostStepContext): Ghost {
     targetC: target.c,
   }
 }
-
 /**
  * Steps every ghost. All targets are computed from start-of-step positions:
  * Inky sees Blinky where he stood before this tick's move, as in the arcade.
