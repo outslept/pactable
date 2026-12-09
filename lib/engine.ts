@@ -31,6 +31,7 @@ import {
 } from "./ghost-ai"
 import { INITIAL_MAZE } from "./maze"
 import {
+    FruitScoreValue,
   type Direction,
   type EngineStepResult,
   type GameState,
@@ -427,7 +428,7 @@ interface FruitInput {
   pacman: TilePosition
   dotsEaten: number
   dotsEatenBefore: number
-  fruitPoints: number
+  fruitPoints: FruitScoreValue
 }
 
 /** Spawns the fruit at the dot thresholds and lets Pac-Man collect it. */
