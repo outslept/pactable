@@ -1,7 +1,12 @@
+import { arcadeFont } from "@/app/fonts"
+import { useGameSelector } from "@/hooks/use-pacman-game"
+import { isFrightFlashing } from "@/lib/ghost-ai"
 import { INITIAL_MAZE } from "@/lib/maze"
+import type { PacmanStore } from "@/lib/pacman-store"
+import { selectGameState } from "@/lib/selectors"
+
 import { LEVEL_SPECS, LEVELS } from "../lib/constants"
-import { GameState, GhostMode, LevelNumber } from "../lib/types"
-import { arcadeFont } from "./arcade-hud"
+import type { GhostMode, LevelNumber } from "../lib/types"
 import {
   FruitSprite,
   GhostSprite,
@@ -9,7 +14,6 @@ import {
   ResetIcon,
   SoundIcon,
 } from "./sprites"
-import { isFrightFlashing } from "@/lib/ghost-ai"
 
 /** Keyboard focus indicator; the panel border blue is too dark to double as one. */
 const FOCUS_RING =
@@ -21,7 +25,7 @@ const CONTROL_BORDER = "border-[#5050ff]"
 const ICON_BUTTON = `w-8 h-8 border-2 flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`
 
 interface AiInspectorProps {
-  readonly game: GameState
+  readonly store: PacmanStore
   readonly soundEnabled: boolean
   readonly onSelectLevel: (level: LevelNumber) => void
   readonly onTogglePause: () => void
@@ -35,13 +39,14 @@ function getWaveModeColor(frightened: boolean, mode: GhostMode): string {
 }
 
 export function AiInspector({
-  game,
+  store,
   soundEnabled,
   onSelectLevel,
   onTogglePause,
   onRestart,
   onToggleSound,
 }: AiInspectorProps) {
+  const game = useGameSelector(store, selectGameState)
   const spec = LEVEL_SPECS[game.level]
   const isElroy = game.dotsLeft <= spec.elroy1Dots
   const currentAiLabel =
@@ -228,7 +233,7 @@ export function AiInspector({
       <div className="flex flex-col gap-1 border-t border-[#2121ff]/60 pt-2 text-[8px] text-zinc-300">
         <span className="text-[#ffb8ae]">CONTROLS</span>
         <span>ARROWS / WASD: MOVE</span>
-        <span>SPACE: PAUSE &nbsp; ENTER: RESTART</span>
+        <span>SPACE / P: PAUSE &nbsp; ENTER: RESTART</span>
       </div>
     </aside>
   )

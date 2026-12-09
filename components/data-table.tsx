@@ -5,7 +5,6 @@ import {
   useTable,
   type ColumnDef,
   type ColumnVisibilityState,
-  type OnChangeFn,
   type PaginationState,
   type RowData,
   type RowSelectionState,
@@ -19,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+
 import { ROWS } from "../lib/constants"
 import { features, type PacmanTableFeatures } from "../lib/data-table-features"
 
@@ -26,19 +26,12 @@ interface PacmanDataTableProps<TData extends RowData> {
   readonly columns: ColumnDef<PacmanTableFeatures, TData>[]
   readonly data: TData[]
   readonly showHeader?: boolean
-  readonly rowSelection: RowSelectionState
-  readonly onRowSelectionChange: OnChangeFn<RowSelectionState>
 }
 
 export const PacmanDataTable = React.memo(function PacmanDataTable<
   TData extends RowData
->({
-  columns,
-  data,
-  showHeader = false,
-  rowSelection,
-  onRowSelectionChange,
-}: PacmanDataTableProps<TData>) {
+>({ columns, data, showHeader = false }: PacmanDataTableProps<TData>) {
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({})
   const [pagination, setPagination] = React.useState<PaginationState>({
@@ -51,7 +44,7 @@ export const PacmanDataTable = React.memo(function PacmanDataTable<
     data,
     columns,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange,
+    onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     state: {
       columnVisibility,
@@ -80,7 +73,6 @@ export const PacmanDataTable = React.memo(function PacmanDataTable<
           ))}
         </TableHeader>
       )}
-
       <TableBody>
         {table.getRowModel().rows.map((row) => (
           <TableRow

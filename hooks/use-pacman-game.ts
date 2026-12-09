@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
+
 import { packCellState } from "../lib/cell-packing"
 import { LEVEL_SPECS } from "../lib/constants"
 import { PacmanStore } from "../lib/pacman-store"
+import { selectCurrentLevel } from "../lib/selectors"
 import { arcadeSound } from "../lib/sound"
-import { type Direction, type LevelNumber } from "../lib/types"
+import { type Direction, type GameState, type LevelNumber } from "../lib/types"
 
 const KEY_TO_DIRECTION: Readonly<Record<string, Direction>> = {
   ArrowUp: "UP",
@@ -27,6 +29,22 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   )
 }
 
+/**
+ * Subscribes to a slice of the game state. The selector must return a
+ * primitive or an object that already lives in the state: building a fresh
+ * object on every call makes the snapshot change on each read and loops forever.
+ */
+export function useGameSelector<T>(
+  store: PacmanStore,
+  selector: (state: GameState) => T
+): T {
+  const getSnapshot = React.useCallback(
+    () => selector(store.getState()),
+    [store, selector]
+  )
+  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot)
+}
+
 export function useCellPackedState(
   store: PacmanStore,
   r: number,
@@ -42,12 +60,7 @@ export function useCellPackedState(
 export function usePacmanGame() {
   const [store] = React.useState(() => new PacmanStore())
   const [soundEnabled, setSoundEnabled] = React.useState(true)
-
-  const game = React.useSyncExternalStore(
-    store.subscribe,
-    store.getState,
-    store.getState
-  )
+  const level = useGameSelector(store, selectCurrentLevel)
 
   const togglePause = React.useCallback(() => store.togglePause(), [store])
 
@@ -57,8 +70,8 @@ export function usePacmanGame() {
   }, [store])
 
   const selectLevel = React.useCallback(
-    (level: LevelNumber) => {
-      store.selectLevel(level)
+    (nextLevel: LevelNumber) => {
+      store.selectLevel(nextLevel)
       arcadeSound.playEvents([{ type: "START_MELODY" }])
     },
     [store]
@@ -111,7 +124,7 @@ export function usePacmanGame() {
     }
   }, [store, restartGame])
 
-  const currentTickMs = LEVEL_SPECS[game.level].tickMs
+  const currentTickMs = LEVEL_SPECS[level].tickMs
   React.useEffect(() => {
     const timer = setInterval(() => {
       const sounds = store.advanceTick()
@@ -122,7 +135,6 @@ export function usePacmanGame() {
 
   return {
     store,
-    game,
     soundEnabled,
     toggleSound,
     togglePause,

@@ -1,22 +1,26 @@
-import { Press_Start_2P } from "next/font/google"
-import { LEVEL_SPECS } from "../lib/constants"
+import { arcadeFont } from "@/app/fonts"
+import { useGameSelector } from "@/hooks/use-pacman-game"
+import { LEVEL_SPECS, LEVELS, MAX_LEVEL } from "@/lib/constants"
+import type { PacmanStore } from "@/lib/pacman-store"
+import {
+  selectCurrentLevel,
+  selectHighScore,
+  selectLives,
+  selectScore,
+  selectStatus,
+} from "@/lib/selectors"
+
 import { FruitSprite, PacmanSprite } from "./sprites"
-import { GameStatus, LevelNumber } from "../lib/types"
 
-export const arcadeFont = Press_Start_2P({
-  weight: "400",
-  subsets: ["latin"],
-})
+interface HudProps {
+  readonly store: PacmanStore
+}
 
-export function ArcadeTopHud({
-  score,
-  highScore,
-  level,
-}: {
-  readonly score: number
-  readonly highScore: number
-  readonly level: LevelNumber
-}) {
+export function ArcadeTopHud({ store }: HudProps) {
+  const score = useGameSelector(store, selectScore)
+  const highScore = useGameSelector(store, selectHighScore)
+  const level = useGameSelector(store, selectCurrentLevel)
+
   return (
     <div
       className={`${arcadeFont.className} w-full max-w-140 grid grid-cols-3 text-white text-sm tracking-wider mb-1.5 leading-tight`}
@@ -33,16 +37,10 @@ export function ArcadeTopHud({
   )
 }
 
-export function ArcadeBottomHud({
-  lives,
-  level,
-}: {
-  readonly lives: number
-  readonly level: LevelNumber
-}) {
-  const levelProgression = ([1, 2, 3, 4, 5] as const).filter(
-    (lvl) => lvl <= level
-  )
+export function ArcadeBottomHud({ store }: HudProps) {
+  const lives = useGameSelector(store, selectLives)
+  const level = useGameSelector(store, selectCurrentLevel)
+  const levelProgression = LEVELS.filter((lvl) => lvl <= level)
 
   return (
     <div className="w-full max-w-140 flex items-center justify-between px-3 mt-1.5 h-6">
@@ -51,7 +49,6 @@ export function ArcadeBottomHud({
           <PacmanSprite key={i} dir="LEFT" frame={1} size="hud" />
         ))}
       </div>
-
       <div className="flex items-center gap-1.5 flex-row-reverse">
         {levelProgression.map((lvl) => (
           <FruitSprite key={lvl} fruit={LEVEL_SPECS[lvl].fruit} size="hud" />
@@ -61,13 +58,10 @@ export function ArcadeBottomHud({
   )
 }
 
-export function ArcadeStatusOverlay({
-  status,
-  level,
-}: {
-  readonly status: GameStatus
-  readonly level: LevelNumber
-}) {
+export function ArcadeStatusOverlay({ store }: HudProps) {
+  const status = useGameSelector(store, selectStatus)
+  const level = useGameSelector(store, selectCurrentLevel)
+
   if (
     status === "PLAYING" ||
     status === "LEVEL_CLEAR" ||
@@ -103,7 +97,9 @@ export function ArcadeStatusOverlay({
     >
       <div className="bg-black/95 border-2 border-[#2121ff] px-4 py-2.5 text-center shadow-[0_0_20px_rgba(33,33,255,0.5)]">
         {status === "WON" && (
-          <span className="text-[#ffff00] text-xs">ALL 5 LEVELS CLEAR!</span>
+          <span className="text-[#ffff00] text-xs">
+            ALL {MAX_LEVEL} LEVELS CLEAR!
+          </span>
         )}
         {status === "PAUSED" && (
           <span className="text-[#ffff00] text-xs">LEVEL {level} PAUSED</span>
