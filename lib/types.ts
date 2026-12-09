@@ -115,3 +115,5 @@ export interface TilePosition {
   readonly r: number
   readonly c: number
 }
+
+export type GhostAppearance = Pick<Ghost, "state" | "color" | "dir">

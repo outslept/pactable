@@ -228,11 +228,7 @@ export const PacmanCell = React.memo(function PacmanCell({
       )}
       {ghost && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none">
-          <GhostSprite
-            ghost={ghost}
-            tick={ghostAnim}
-            frightenedTimer={ghostFlash ? 2 : 99}
-          />
+          <GhostSprite ghost={ghost} tick={ghostAnim} isFlashing={ghostFlash} />
         </div>
       )}
     </div>

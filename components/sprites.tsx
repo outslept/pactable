@@ -1,29 +1,51 @@
+import { PACMAN_DEATH_FIRST_FRAME } from "@/lib/constants"
+import { FRUIT_PIXELS } from "@/lib/fruit-sprites"
 import {
-  GHOST_BODY_FRAMES,
-  PACMAN_DEATH_FRAMES,
-  PACMAN_SPRITE_FRAMES,
-} from "../lib/sprite-frames"
-import { type Direction, type FruitType, type Ghost } from "../lib/types"
+  GHOST_BODY_PATHS,
+  GHOST_EYE_PATHS,
+  GHOST_FRIGHTENED_FACE_PATH,
+  PACMAN_CHEW_PATHS,
+  PACMAN_DEATH_PATHS,
+} from "@/lib/sprite-paths"
+import type { Direction, FruitType, GhostAppearance } from "@/lib/types"
 
-function rotateMatrix(
-  matrix: readonly string[],
-  dir: Direction
-): readonly string[] {
-  const N = matrix.length
-  if (dir === "RIGHT") return matrix
-  if (dir === "LEFT") {
-    return matrix.map((row) => row.split("").reverse().join(""))
-  }
-  const res: string[] = []
-  for (let r = 0; r < N; r++) {
-    let rowStr = ""
-    for (let c = 0; c < N; c++) {
-      rowStr += dir === "DOWN" ? matrix[N - 1 - c][r] : matrix[c][N - 1 - r]
-    }
-    res.push(rowStr)
-  }
-  return res
+type SpriteSize = "arcade" | "hud"
+
+const PACMAN_COLOR = "#ffff00"
+const PACMAN_FINAL_DEATH_COLOR = "#ffb852"
+
+const GHOST_FRIGHTENED_COLOR = "#2121ff"
+const GHOST_FLASH_COLOR = "#ffffff"
+const GHOST_EYE_WHITE = "#ffffff"
+const GHOST_PUPIL_COLOR = "#2121ff"
+const GHOST_FRIGHTENED_FACE_COLOR = "#ffb8ae"
+const GHOST_FLASH_FACE_COLOR = "#ff0000"
+
+const PACMAN_SIZE_CLASS: Readonly<Record<SpriteSize, string>> = {
+  arcade: "w-[34px] h-[34px] min-w-[34px] min-h-[34px]",
+  hud: "w-[22px] h-[22px]",
 }
+const GHOST_SIZE_CLASS: Readonly<Record<SpriteSize, string>> = {
+  arcade: "w-[36px] h-[34px] min-w-[36px] min-h-[34px]",
+  hud: "w-[22px] h-[20px] min-w-[22px] min-h-[20px]",
+}
+const FRUIT_SIZE_CLASS: Readonly<Record<SpriteSize, string>> = {
+  arcade: "w-[32px] h-[32px] min-w-[32px] min-h-[32px]",
+  hud: "w-[22px] h-[22px]",
+}
+
+/** Shared attributes for decorative pixel-art SVGs. */
+const DECORATIVE_SVG = {
+  shapeRendering: "crispEdges",
+  "aria-hidden": true,
+  focusable: false,
+} as const
+
+const ICON_SVG = {
+  ...DECORATIVE_SVG,
+  viewBox: "0 0 12 12",
+  className: "w-4 h-4 shrink-0",
+} as const
 
 export function PacmanSprite({
   dir,
@@ -31,143 +53,78 @@ export function PacmanSprite({
   size = "arcade",
 }: {
   readonly dir: Direction
+  /** 0..2 is the chew cycle, 3..7 is the death animation. */
   readonly frame: number
-  readonly size?: "arcade" | "hud"
+  readonly size?: SpriteSize
 }) {
-  const isDying = frame >= 3
-  const bitmap = isDying
-    ? PACMAN_DEATH_FRAMES[Math.min(4, frame - 3)]
-    : rotateMatrix(
-        frame === 0
-          ? PACMAN_SPRITE_FRAMES.closed
-          : frame === 1
-          ? PACMAN_SPRITE_FRAMES.halfRight
-          : PACMAN_SPRITE_FRAMES.openRight,
-        dir
-      )
-
-  const sizeClass =
-    size === "arcade"
-      ? "w-[34px] h-[34px] min-w-[34px] min-h-[34px]"
-      : "w-[22px] h-[22px]"
+  const isDying = frame >= PACMAN_DEATH_FIRST_FRAME
+  const deathIndex = Math.min(
+    PACMAN_DEATH_PATHS.length - 1,
+    frame - PACMAN_DEATH_FIRST_FRAME
+  )
+  const isFinalDeathFrame =
+    isDying && deathIndex === PACMAN_DEATH_PATHS.length - 1
 
   return (
     <svg
+      {...DECORATIVE_SVG}
       viewBox="0 0 13 13"
-      className={`${sizeClass} pointer-events-none select-none z-20`}
-      shapeRendering="crispEdges"
+      className={`${PACMAN_SIZE_CLASS[size]} pointer-events-none select-none`}
     >
-      {bitmap.map((row, y) =>
-        row
-          .split("")
-          .map((ch, x) =>
-            ch === "X" ? (
-              <rect
-                key={`${x}-${y}`}
-                x={x}
-                y={y}
-                width={1}
-                height={1}
-                fill={isDying && frame === 7 ? "#ffb852" : "#ffff00"}
-              />
-            ) : null
-          )
-      )}
+      <path
+        d={
+          isDying
+            ? PACMAN_DEATH_PATHS[deathIndex]
+            : PACMAN_CHEW_PATHS[dir][frame]
+        }
+        fill={isFinalDeathFrame ? PACMAN_FINAL_DEATH_COLOR : PACMAN_COLOR}
+      />
     </svg>
   )
 }
 
 export function GhostSprite({
-  ghost,
+  ghost: { state, color, dir },
   tick,
-  frightenedTimer,
+  isFlashing,
   size = "arcade",
 }: {
-  readonly ghost: Ghost
+  readonly ghost: GhostAppearance
+  /** Selects the skirt animation frame; only its parity matters. */
   readonly tick: number
-  readonly frightenedTimer: number
-  readonly size?: "arcade" | "hud"
+  /** White half of the end-of-fright flash; ignored unless the ghost is frightened. */
+  readonly isFlashing: boolean
+  readonly size?: SpriteSize
 }) {
-  const bodyMatrix = GHOST_BODY_FRAMES[tick % 2]
-  const isFlashing =
-    ghost.state === "FRIGHTENED" &&
-    frightenedTimer <= 10 &&
-    frightenedTimer % 2 === 0
-
-  const bodyColor =
-    ghost.state === "FRIGHTENED"
-      ? isFlashing
-        ? "#ffffff"
-        : "#2121ff"
-      : ghost.color
-
-  const eyeOffsets: Readonly<
-    Record<
-      Direction,
-      {
-        readonly ex: number
-        readonly ey: number
-        readonly px: number
-        readonly py: number
-      }
-    >
-  > = {
-    LEFT: { ex: 2, ey: 3, px: 2, py: 5 },
-    RIGHT: { ex: 4, ey: 3, px: 6, py: 5 },
-    UP: { ex: 3, ey: 2, px: 4, py: 2 },
-    DOWN: { ex: 3, ey: 4, px: 4, py: 6 },
-  }
-
-  const { ex, ey, px, py } = eyeOffsets[ghost.dir]
-  const sizeClass =
-    size === "arcade"
-      ? "w-[36px] h-[34px] min-w-[36px] min-h-[34px]"
-      : "w-[22px] h-[20px] min-w-[22px] min-h-[20px]"
+  const isFrightened = state === "FRIGHTENED"
+  const bodyColor = isFrightened
+    ? isFlashing
+      ? GHOST_FLASH_COLOR
+      : GHOST_FRIGHTENED_COLOR
+    : color
+  const eyes = GHOST_EYE_PATHS[dir]
 
   return (
     <svg
+      {...DECORATIVE_SVG}
       viewBox="0 0 16 14"
-      className={`${sizeClass} pointer-events-none select-none z-30`}
-      shapeRendering="crispEdges"
+      className={`${GHOST_SIZE_CLASS[size]} pointer-events-none select-none`}
     >
-      {ghost.state !== "EATEN" &&
-        bodyMatrix.map((row, y) =>
-          row
-            .split("")
-            .map((ch, x) =>
-              ch === "X" ? (
-                <rect
-                  key={`b-${x}-${y}`}
-                  x={x}
-                  y={y}
-                  width={1}
-                  height={1}
-                  fill={bodyColor}
-                />
-              ) : null
-            )
-        )}
-
-      {ghost.state === "FRIGHTENED" ? (
-        <g fill={isFlashing ? "#ff0000" : "#ffb8ae"}>
-          <rect x={4} y={5} width={2} height={2} />
-          <rect x={10} y={5} width={2} height={2} />
-          <rect x={2} y={10} width={2} height={1} />
-          <rect x={4} y={9} width={2} height={1} />
-          <rect x={6} y={10} width={4} height={1} />
-          <rect x={10} y={9} width={2} height={1} />
-          <rect x={12} y={10} width={2} height={1} />
-        </g>
+      {state !== "EATEN" && (
+        <path d={GHOST_BODY_PATHS[tick % 2]} fill={bodyColor} />
+      )}
+      {isFrightened ? (
+        <path
+          d={GHOST_FRIGHTENED_FACE_PATH}
+          fill={
+            isFlashing ? GHOST_FLASH_FACE_COLOR : GHOST_FRIGHTENED_FACE_COLOR
+          }
+        />
       ) : (
-        <g>
-          <rect x={ex + 1} y={ey} width={2} height={5} fill="#ffffff" />
-          <rect x={ex} y={ey + 1} width={4} height={3} fill="#ffffff" />
-          <rect x={px} y={py} width={2} height={2} fill="#2121ff" />
-
-          <rect x={ex + 7} y={ey} width={2} height={5} fill="#ffffff" />
-          <rect x={ex + 6} y={ey + 1} width={4} height={3} fill="#ffffff" />
-          <rect x={px + 6} y={py} width={2} height={2} fill="#2121ff" />
-        </g>
+        <>
+          <path d={eyes.white} fill={GHOST_EYE_WHITE} />
+          <path d={eyes.pupil} fill={GHOST_PUPIL_COLOR} />
+        </>
       )}
     </svg>
   )
@@ -178,96 +135,24 @@ export function FruitSprite({
   size = "arcade",
 }: {
   readonly fruit: FruitType
-  readonly size?: "arcade" | "hud"
+  readonly size?: SpriteSize
 }) {
-  const sizeClass =
-    size === "arcade"
-      ? "w-[32px] h-[32px] min-w-[32px] min-h-[32px]"
-      : "w-[22px] h-[22px]"
-
-  if (fruit === "cherry") {
-    return (
-      <svg
-        viewBox="0 0 12 12"
-        className={sizeClass}
-        shapeRendering="crispEdges"
-      >
-        <rect x={7} y={1} width={3} height={1} fill="#00ff00" />
-        <rect x={5} y={2} width={2} height={1} fill="#de9751" />
-        <rect x={8} y={2} width={1} height={3} fill="#de9751" />
-        <rect x={4} y={3} width={1} height={2} fill="#de9751" />
-        <rect x={3} y={5} width={1} height={2} fill="#de9751" />
-        <rect x={7} y={5} width={1} height={2} fill="#de9751" />
-        <rect x={1} y={7} width={4} height={4} fill="#ff0000" />
-        <rect x={2} y={9} width={1} height={1} fill="#ffffff" />
-        <rect x={6} y={7} width={4} height={4} fill="#ff0000" />
-        <rect x={7} y={9} width={1} height={1} fill="#ffffff" />
-      </svg>
-    )
-  }
-
-  if (fruit === "strawberry") {
-    return (
-      <svg
-        viewBox="0 0 12 12"
-        className={sizeClass}
-        shapeRendering="crispEdges"
-      >
-        <rect x={5} y={1} width={2} height={1} fill="#ffffff" />
-        <rect x={3} y={2} width={6} height={1} fill="#00ff00" />
-        <rect x={2} y={3} width={8} height={4} fill="#ff0000" />
-        <rect x={3} y={7} width={6} height={2} fill="#ff0000" />
-        <rect x={4} y={9} width={4} height={2} fill="#ff0000" />
-        <rect x={5} y={11} width={2} height={1} fill="#ff0000" />
-        <rect x={3} y={4} width={1} height={1} fill="#ffffff" />
-        <rect x={6} y={4} width={1} height={1} fill="#ffffff" />
-        <rect x={8} y={5} width={1} height={1} fill="#ffffff" />
-        <rect x={4} y={6} width={1} height={1} fill="#ffffff" />
-        <rect x={7} y={7} width={1} height={1} fill="#ffffff" />
-        <rect x={5} y={9} width={1} height={1} fill="#ffffff" />
-      </svg>
-    )
-  }
-
-  if (fruit === "peach") {
-    return (
-      <svg
-        viewBox="0 0 12 12"
-        className={sizeClass}
-        shapeRendering="crispEdges"
-      >
-        <rect x={5} y={1} width={2} height={2} fill="#de9751" />
-        <rect x={7} y={2} width={3} height={1} fill="#00ff00" />
-        <rect x={3} y={3} width={6} height={1} fill="#ffb852" />
-        <rect x={2} y={4} width={8} height={5} fill="#ffb852" />
-        <rect x={3} y={9} width={6} height={2} fill="#ffb852" />
-        <rect x={4} y={5} width={1} height={2} fill="#ffffff" />
-      </svg>
-    )
-  }
-
   return (
-    <svg viewBox="0 0 12 12" className={sizeClass} shapeRendering="crispEdges">
-      <rect x={5} y={1} width={1} height={2} fill="#de9751" />
-      <rect x={6} y={1} width={2} height={1} fill="#00ff00" />
-      <rect x={2} y={3} width={3} height={1} fill="#ff0000" />
-      <rect x={6} y={3} width={4} height={1} fill="#ff0000" />
-      <rect x={1} y={4} width={10} height={5} fill="#ff0000" />
-      <rect x={2} y={9} width={8} height={2} fill="#ff0000" />
-      <rect x={3} y={11} width={2} height={1} fill="#ff0000" />
-      <rect x={7} y={11} width={2} height={1} fill="#ff0000" />
-      <rect x={8} y={5} width={1} height={2} fill="#ffb852" />
+    <svg
+      {...DECORATIVE_SVG}
+      viewBox="0 0 12 12"
+      className={FRUIT_SIZE_CLASS[size]}
+    >
+      {FRUIT_PIXELS[fruit].map(([x, y, width, height, fill], i) => (
+        <rect key={i} x={x} y={y} width={width} height={height} fill={fill} />
+      ))}
     </svg>
   )
 }
 
 export function PausePlayIcon({ paused }: { readonly paused: boolean }) {
   return (
-    <svg
-      viewBox="0 0 12 12"
-      className="w-4 h-4 shrink-0"
-      shapeRendering="crispEdges"
-    >
+    <svg {...ICON_SVG}>
       {paused ? (
         <g fill="#00ff00">
           <rect x={3} y={2} width={2} height={8} />
@@ -287,17 +172,12 @@ export function PausePlayIcon({ paused }: { readonly paused: boolean }) {
 
 export function ResetIcon() {
   return (
-    <svg
-      viewBox="0 0 12 12"
-      className="w-4 h-4 shrink-0"
-      shapeRendering="crispEdges"
-    >
+    <svg {...ICON_SVG}>
       <g fill="#ff0000">
         <rect x={4} y={2} width={5} height={1} />
         <rect x={9} y={3} width={1} height={5} />
         <rect x={4} y={9} width={5} height={1} />
         <rect x={2} y={5} width={1} height={4} />
-
         <rect x={2} y={2} width={3} height={1} />
         <rect x={3} y={1} width={1} height={3} />
       </g>
@@ -307,17 +187,12 @@ export function ResetIcon() {
 
 export function SoundIcon({ enabled }: { readonly enabled: boolean }) {
   return (
-    <svg
-      viewBox="0 0 12 12"
-      className="w-4 h-4 shrink-0"
-      shapeRendering="crispEdges"
-    >
+    <svg {...ICON_SVG}>
       <g fill={enabled ? "#ffb8ff" : "#71717a"}>
         <rect x={1} y={4} width={2} height={4} />
         <rect x={3} y={3} width={1} height={6} />
         <rect x={4} y={2} width={2} height={8} />
       </g>
-
       {enabled ? (
         <g fill="#00ffff">
           <rect x={7} y={4} width={1} height={1} />

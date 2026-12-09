@@ -9,6 +9,7 @@ import {
   ResetIcon,
   SoundIcon,
 } from "./sprites"
+import { isFrightFlashing } from "@/lib/ghost-ai"
 
 interface AiInspectorProps {
   readonly game: GameState
@@ -187,7 +188,7 @@ export function AiInspector({
               <GhostSprite
                 ghost={g}
                 tick={game.tick}
-                frightenedTimer={game.frightenedTimer}
+                isFlashing={isFrightFlashing(game.frightenedTimer)}
                 size="hud"
               />
               <div className="flex flex-col gap-0.5 min-w-0">

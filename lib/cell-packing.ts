@@ -8,6 +8,7 @@ import {
 } from "./constants"
 import { isFrightFlashing } from "./ghost-ai"
 import {
+    GhostAppearance,
   type Direction,
   type FruitType,
   type GameState,
@@ -184,7 +185,7 @@ export interface UnpackedCellState {
   readonly hasPac: boolean
   readonly pacDir: Direction
   readonly pacFrame: number
-  readonly ghost: Ghost | null
+  readonly ghost: GhostAppearance | null
   readonly ghostAnim: number
   readonly ghostFlash: boolean
   readonly activeFruit: FruitType | null
@@ -212,21 +213,12 @@ export function unpackCellState(packed: number): UnpackedCellState {
 
   // Only render-relevant fields are restored; position and AI fields are
   // placeholders because the sprite does not read them.
-  let ghost: Ghost | null = null
+  let ghost: GhostAppearance | null = null
   if (ghostIdx > 0) {
-    const id = GHOST_IDS[ghostIdx - 1]
-    const { name, color } = GHOST_META[id]
     ghost = {
-      id,
-      name,
-      color,
-      r: 0,
-      c: 0,
-      dir: ghostDir,
-      targetR: 0,
-      targetC: 0,
       state: INT_TO_GHOST_STATE[ghostStateCode],
-      releaseTick: 0,
+      color: GHOST_META[GHOST_IDS[ghostIdx - 1]].color,
+      dir: ghostDir,
     }
   }
 
