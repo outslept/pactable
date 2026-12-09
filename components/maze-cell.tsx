@@ -2,13 +2,14 @@
 
 import * as React from "react"
 import { COLS, ROWS } from "../lib/constants"
-import { useCellPackedState, type PacmanStore } from "@/hooks/use-pacman-game"
+import { useCellPackedState } from "@/hooks/use-pacman-game"
 import {
   FruitSprite,
   GhostSprite,
   PacmanSprite,
 } from "./sprites"
 import { unpackCellState } from "../lib/cell-packing"
+import type { PacmanStore } from "@/lib/pacman-store"
 
 const WALL_INSET = 5
 const WALL_BORDER = 2

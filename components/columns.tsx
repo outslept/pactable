@@ -3,7 +3,7 @@
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
 import { COLS } from "../lib/constants"
 import { type PacmanTableFeatures } from "../lib/data-table-features"
-import { type PacmanStore } from "@/hooks/use-pacman-game"
+import { type PacmanStore } from "@/lib/pacman-store"
 import { type MazeRow } from "@/lib/types"
 import { PacmanCell } from "./maze-cell"
 
