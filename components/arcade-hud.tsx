@@ -80,6 +80,7 @@ export function ArcadeStatusOverlay({
   if (status === "READY" || status === "GAME_OVER") {
     return (
       <div
+        aria-hidden="true"
         className={`${arcadeFont.className} absolute left-1/2 top-[56.2%] -translate-x-1/2 -translate-y-1/2 pointer-events-none z-40`}
       >
         {status === "READY" ? (
@@ -97,6 +98,7 @@ export function ArcadeStatusOverlay({
 
   return (
     <div
+      aria-hidden="true"
       className={`${arcadeFont.className} absolute inset-0 flex items-center justify-center pointer-events-none z-40`}
     >
       <div className="bg-black/95 border-2 border-[#2121ff] px-4 py-2.5 text-center shadow-[0_0_20px_rgba(33,33,255,0.5)]">

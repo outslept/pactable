@@ -128,3 +128,17 @@
     @apply font-sans;
   }
 }
+
+:root {
+  --maze-wall: #2121ff;
+}
+
+[data-wall-flash] {
+  --maze-wall: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wall-flash] {
+    --maze-wall: #2121ff;
+  }
+}

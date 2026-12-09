@@ -11,6 +11,11 @@ import {
   ArcadeTopHud,
 } from "../components/arcade-hud"
 import { PacmanDataTable } from "../components/data-table"
+import {
+  GAME_SUMMARY_ID,
+  GameAnnouncer,
+  GameSummary,
+} from "../components/game-a11y"
 import { COLS, ROWS } from "../lib/constants"
 import { type MazeRow } from "../lib/types"
 import { usePacmanGame } from "@/hooks/use-pacman-game"
@@ -33,31 +38,46 @@ export default function PacmanPage() {
     restartGame,
     selectLevel,
   } = usePacmanGame()
-
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
+
   const columns = React.useMemo(() => createPacmanColumns(store), [store])
 
   return (
-    <main className="min-h-screen lg:h-screen lg:overflow-hidden bg-black text-white flex flex-col lg:flex-row items-center justify-center gap-6 px-3 py-2 select-none">
-      <div className="bg-black flex flex-col items-center shrink-0">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-black text-white flex flex-col lg:flex-row items-center justify-center gap-6 px-3 py-2 select-none">
+      <main className="bg-black flex flex-col items-center shrink-0">
+        <h1 className="sr-only">pactable: Pac-Man in a data table</h1>
         <ArcadeTopHud
           score={game.score}
           highScore={game.highScore}
           level={game.level}
         />
-
         <div className="relative bg-black">
-          <PacmanDataTable
-            columns={columns}
-            data={STATIC_MAZE_DATA}
-            rowSelection={rowSelection}
-            onRowSelectionChange={setRowSelection}
-          />
+          <div
+            role="img"
+            aria-label="Pac-Man maze"
+            aria-describedby={GAME_SUMMARY_ID}
+          >
+            <PacmanDataTable
+              columns={columns}
+              data={STATIC_MAZE_DATA}
+              rowSelection={rowSelection}
+              onRowSelectionChange={setRowSelection}
+            />
+          </div>
           <ArcadeStatusOverlay status={game.status} level={game.level} />
         </div>
-
         <ArcadeBottomHud lives={game.lives} level={game.level} />
-      </div>
+        <GameSummary
+          level={game.level}
+          score={game.score}
+          lives={game.lives}
+        />
+        <GameAnnouncer
+          status={game.status}
+          level={game.level}
+          score={game.score}
+        />
+      </main>
 
       <AiInspector
         game={game}
@@ -67,6 +87,6 @@ export default function PacmanPage() {
         onRestart={restartGame}
         onToggleSound={toggleSound}
       />
-    </main>
+    </div>
   )
 }
